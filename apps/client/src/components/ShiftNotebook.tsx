@@ -1,3 +1,4 @@
+import { personalRecords } from '@xeom-rush/shared';
 import { useEffect, useState } from 'react';
 import {
   GOAL_LABELS,
@@ -110,6 +111,7 @@ export function ShiftNotebook({ metrics }: { metrics: Metrics }) {
         <p>Chưa có ca đã lưu. Chọn Kết thúc để ghi ca đầu tiên.</p>
       ) : (
         <>
+          <CareerRecords shifts={shifts} />
           <ol className='shift-history'>
             {shifts.map((shift) => (
               <li key={shift.id}>
@@ -191,5 +193,26 @@ export function ShiftResult({ record }: { record: ShiftRecord }) {
             : 'Chưa lưu được nhật ký. Bộ nhớ trình duyệt không khả dụng.'}
       </p>
     </section>
+  );
+}
+
+/** Best results from city shifts on this browser; sandbox and friend rooms are logged separately. */
+function CareerRecords({ shifts }: { shifts: ShiftRecord[] }) {
+  const records = personalRecords(shifts.filter((shift) => shift.mode === 'career'));
+  if (!records) return null;
+  return (
+    <div className='career-records' aria-label='Kỷ lục cá nhân'>
+      <h4>Kỷ lục cá nhân · {records.shifts} ca thành phố</h4>
+      <dl>
+        <dt>Thu nhập cao nhất</dt>
+        <dd>{records.score.toLocaleString('vi-VN')}đ</dd>
+        <dt>Nhiều chuyến nhất</dt>
+        <dd>{records.deliveries}</dd>
+        <dt>Nhiều chuyến an toàn nhất</dt>
+        <dd>{records.cleanTrips}</dd>
+        <dt>Quãng đường dài nhất</dt>
+        <dd>{records.distance.toLocaleString('vi-VN')}m</dd>
+      </dl>
+    </div>
   );
 }

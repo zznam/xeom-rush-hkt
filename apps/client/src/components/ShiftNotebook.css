@@ -45,3 +45,27 @@
     padding: 12px;
   }
 }
+
+.career-records {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border: 2px solid #263e3a;
+  border-radius: 10px;
+  background: #fff9e9;
+}
+.career-records h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+.career-records dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.career-records dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
