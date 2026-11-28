@@ -837,3 +837,8 @@
   pointer-events: none;
   font-size: 13px;
 }
+.results-card .share-status {
+  min-height: 1.2em;
+  margin: 4px 0;
+  font-size: 12px;
+}

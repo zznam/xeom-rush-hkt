@@ -16,3 +16,4 @@ export * from './city-life';
 export * from './progression';
 
 export * from './rooms';
+export * from './share';
