@@ -9,6 +9,7 @@ import { DriverPanel } from './DriverPanel';
 import { ShiftResult } from './ShiftNotebook';
 import { shiftMetrics, type ShiftRecord, type ShiftMode } from '../game/shift-notebook';
 import type { CareerProfile, ShiftSummary, GameplayState } from '@xeom-rush/shared';
+import { formatShiftShare } from '@xeom-rush/shared';
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { network, type ConnectionState, type ServerEnd } from '../game/network';
 import { loadPreferences, savePreferences, readStored, writeStored } from '../game/preferences';
@@ -76,6 +77,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
   const [deliveries, setDeliveries] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [showResults, setShowResults] = useState(false);
+  const [shareStatus, setShareStatus] = useState('');
   const [playMode, setPlayMode] = useState<'career' | 'sandbox'>('career');
   const [finishedShift, setFinishedShift] = useState<ShiftRecord | null>(null);
   const shiftRef = useRef({
@@ -710,6 +712,38 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
               </dl>
             )}
             {finishedShift && <ShiftResult record={finishedShift} />}
+            <button
+              className='toon-button'
+              onClick={() => {
+                const text = formatShiftShare(
+                  {
+                    score: localPlayer?.score ?? 0,
+                    deliveries,
+                    cleanTrips: summary?.cleanTrips,
+                    sandbox: playMode === 'sandbox',
+                  },
+                  location.origin,
+                );
+                const share =
+                  typeof navigator.share === 'function'
+                    ? navigator.share({ text })
+                    : Promise.reject(new Error('no share'));
+                void share
+                  .then(() => setShareStatus('Đã chia sẻ kết quả.'))
+                  .catch((error: unknown) => {
+                    if (error instanceof DOMException && error.name === 'AbortError') return;
+                    return navigator.clipboard
+                      .writeText(text)
+                      .then(() => setShareStatus('Đã sao chép kết quả.'))
+                      .catch(() => setShareStatus('Không chia sẻ được. Hãy chụp màn hình nhé.'));
+                  });
+              }}
+            >
+              Chia sẻ kết quả
+            </button>
+            <p role='status' className='share-status'>
+              {shareStatus}
+            </p>
             <button className='toon-button' onClick={() => onDisconnect()}>
               Chơi tiếp ↗
             </button>
