@@ -33,6 +33,7 @@ export interface RoomState {
   emptyExpiresAt: number;
   teamPlay?: TeamPlayState | null;
   supply?: import('./supply-run').SupplyState;
+  territory?: import('./territory').TerritoryState;
   emotes?: RoomEmote[];
 }
 export interface DurableRoom {

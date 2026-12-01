@@ -31,7 +31,7 @@ import {
   EPassengerTier,
   MOTORBIKE_SPEED,
 } from '@xeom-rush/shared';
-import { HUD } from './HUD';
+import { HUD, type FieldWaypoint } from './HUD';
 import { DebugOverlay } from './DebugOverlay';
 import './GameUI.css';
 
@@ -86,6 +86,7 @@ function ConnectionDialog({ state, onLeave }: { state: ConnectionState; onLeave:
 }
 
 export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cityLabel, onDisconnect, onRoomJoin }) => {
+  const [fieldWaypoint, setFieldWaypoint] = useState<FieldWaypoint | null>(null);
   const [showTeam, setShowTeam] = useState(false);
   const [room, setRoom] = useState<RoomState | null>(null);
   const [gameplay, setGameplay] = useState<GameplayState | null>(null);
@@ -656,6 +657,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
       )}
       {showDriver && connectionState === 'connected' && (
         <DriverPanel
+          waypoint={fieldWaypoint}
+          onClearField={() => setFieldWaypoint(null)}
+          sampleSource={replaySource}
+          onFieldDrive={(site) => {
+            setFieldWaypoint(site);
+            setShowDriver(false);
+          }}
           onOperations={() => {
             setShowDriver(false);
             setShowOperations(true);
@@ -846,6 +854,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
 
       {/* HUD Layer */}
       <HUD
+        fieldWaypoint={fieldWaypoint}
+        clearField={() => setFieldWaypoint(null)}
         room={room}
         preferences={preferences}
         localPlayer={localPlayer}

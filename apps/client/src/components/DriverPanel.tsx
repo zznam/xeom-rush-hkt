@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type RefObject } from 'react';
 import {
   JOB_LABELS,
   activeObjectives,
@@ -16,6 +16,10 @@ import { CareerContracts } from './CareerContracts';
 import { ShiftNotebook } from './ShiftNotebook';
 import { shiftMetrics } from '../game/shift-notebook';
 
+import type { PlayerState } from '@xeom-rush/shared';
+import type { FieldWaypoint } from './HUD';
+const RadioDesk = lazy(() => import('./RadioDesk').then((m) => ({ default: m.RadioDesk })));
+const TransitPuzzle = lazy(() => import('./TransitPuzzle').then((m) => ({ default: m.TransitPuzzle })));
 const FleetDepot = lazy(() => import('./FleetDepot').then((module) => ({ default: module.FleetDepot })));
 
 type PublicCareer = Omit<CareerProfile, 'contributions'>;
@@ -28,6 +32,10 @@ export function DriverPanel({
   deliveries,
   onCommand,
   onOperations,
+  sampleSource,
+  onFieldDrive,
+  waypoint,
+  onClearField,
   onClose,
 }: {
   career: PublicCareer | null;
@@ -38,10 +46,15 @@ export function DriverPanel({
   deliveries: number;
   onClose: () => void;
   onOperations: () => void;
+  sampleSource: RefObject<{ receivedAt: number; player: PlayerState } | null>;
+  waypoint: FieldWaypoint | null;
+  onClearField: () => void;
+  onFieldDrive: (site: FieldWaypoint) => void;
   onCommand: (action: string, target?: string) => void;
 }) {
   const dialogRef = useGameDialog(true, onClose);
-  const [tool, setTool] = useState<'contracts' | 'fleet' | null>(null);
+  const [tool, setTool] = useState<'contracts' | 'fleet' | 'explore' | null>(waypoint ? 'explore' : null);
+  const [activity, setActivity] = useState<'radio' | 'network' | null>(waypoint ? 'radio' : null);
   const [leaders, setLeaders] = useState<PublicCareer[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -78,8 +91,33 @@ export function DriverPanel({
           </button>
           <button aria-expanded={tool === 'fleet'} onClick={() => setTool(tool === 'fleet' ? null : 'fleet')}>
             Hợp tác xã
+          </button>{' '}
+          <button aria-expanded={tool === 'explore'} onClick={() => setTool(tool === 'explore' ? null : 'explore')}>
+            Khám phá
           </button>
         </nav>
+        {tool === 'explore' && (
+          <section aria-label='Khám phá thành phố'>
+            <h3>Khám phá thành phố</h3>
+            <button aria-pressed={activity === 'radio'} onClick={() => setActivity('radio')}>
+              Dò sóng
+            </button>{' '}
+            <button aria-pressed={activity === 'network'} onClick={() => setActivity('network')}>
+              Mạng lưới
+            </button>
+            <Suspense fallback={<p>Đang mở trò chơi…</p>}>
+              {activity === 'radio' && (
+                <RadioDesk
+                  waypoint={waypoint}
+                  onClear={onClearField}
+                  sampleSource={sampleSource}
+                  onDrive={onFieldDrive}
+                />
+              )}
+              {activity === 'network' && <TransitPuzzle />}
+            </Suspense>
+          </section>
+        )}
         {tool === 'contracts' && <CareerContracts />}
         {tool === 'fleet' && (
           <Suspense fallback={<p>Đang mở đội xe…</p>}>

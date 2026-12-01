@@ -504,3 +504,7 @@
   cursor: wait;
   opacity: 0.7;
 }
+
+.minimap-legend button {
+  pointer-events: auto;
+}

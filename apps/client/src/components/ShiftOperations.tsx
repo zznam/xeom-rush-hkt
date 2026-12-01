@@ -7,6 +7,7 @@ import { CityCircuit } from './CityCircuit';
 import { RoutePlanner } from './RoutePlanner';
 import { useGameDialog } from './useGameDialog';
 
+const ShuttlePanel = lazy(() => import('./ShuttleService').then((m) => ({ default: m.ShuttlePanel })));
 const ReplayStudio = lazy(() => import('./ReplayStudio').then((module) => ({ default: module.ReplayStudio })));
 
 export function ShiftOperations({
@@ -34,7 +35,7 @@ export function ShiftOperations({
 }) {
   const ref = useGameDialog(open, onClose);
   const [openedReplay, setOpenedReplay] = useState(false);
-  const [section, setSection] = useState<'route' | 'circuit' | 'cargo' | 'replay'>('route');
+  const [section, setSection] = useState<'route' | 'circuit' | 'cargo' | 'replay' | 'shuttle'>('route');
   return (
     <div className={open ? 'club-cover' : undefined} hidden={!open}>
       <section
@@ -63,6 +64,11 @@ export function ShiftOperations({
               >
                 Xem lại
               </button>{' '}
+              {publicCity && gameplay?.shuttle && (
+                <button aria-pressed={section === 'shuttle'} onClick={() => setSection('shuttle')}>
+                  Xe tuyến
+                </button>
+              )}{' '}
               {publicCity && gameplay?.cargo && (
                 <button aria-pressed={section === 'cargo'} onClick={() => setSection('cargo')}>
                   Bến hàng
@@ -95,12 +101,29 @@ export function ShiftOperations({
             />
           </Suspense>
         )}
+        {open && publicCity && section === 'shuttle' && (
+          <Suspense fallback={<p>Đang mở xe tuyến…</p>}>
+            <ShuttlePanel
+              player={player}
+              state={gameplay?.shuttle}
+              tick={gameplay?.tick ?? 0}
+              busy={
+                !!player?.passengerId ||
+                !!gameplay?.practice ||
+                !!gameplay?.cargo?.manifest ||
+                !!(gameplay?.circuit?.race && isCircuitActive(gameplay.circuit.race.phase))
+              }
+              onDrive={onClose}
+            />
+          </Suspense>
+        )}
         {open && publicCity && section === 'cargo' && (
           <CargoExchange
             state={gameplay?.cargo}
             tick={gameplay?.tick ?? 0}
             busy={
               !!player?.passengerId ||
+              !!gameplay?.shuttle?.run ||
               !!gameplay?.practice ||
               !!(gameplay?.circuit?.race && isCircuitActive(gameplay.circuit.race.phase))
             }
@@ -110,7 +133,9 @@ export function ShiftOperations({
         {open && publicCity && section === 'circuit' && (
           <CityCircuit
             state={gameplay?.circuit}
-            busy={!!player?.passengerId || !!gameplay?.practice || !!gameplay?.cargo?.manifest}
+            busy={
+              !!player?.passengerId || !!gameplay?.practice || !!gameplay?.cargo?.manifest || !!gameplay?.shuttle?.run
+            }
             onDrive={onClose}
           />
         )}

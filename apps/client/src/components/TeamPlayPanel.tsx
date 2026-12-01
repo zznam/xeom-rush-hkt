@@ -1,7 +1,9 @@
 import { EMOTES, LANDMARKS, type RoomState } from '@xeom-rush/shared';
+import { lazy, Suspense } from 'react';
 import { SupplyBoard } from './SupplyBoard';
 import { network } from '../game/network';
 import { useGameDialog } from './useGameDialog';
+const TerritoryBoard = lazy(() => import('./TerritoryBoard').then((module) => ({ default: module.TerritoryBoard })));
 export function TeamPlayPanel({ room, playerId, onClose }: { room: RoomState; playerId: string; onClose: () => void }) {
   const ref = useGameDialog(true, onClose),
     me = room.players.find((p) => p.playerId === playerId),
@@ -16,6 +18,17 @@ export function TeamPlayPanel({ room, playerId, onClose }: { room: RoomState; pl
             Đóng
           </button>
         </header>
+        {room.mode === 'competitive' &&
+          me &&
+          (room.territory ? (
+            <Suspense fallback={<p role='status'>Đang mở bảng địa bàn…</p>}>
+              <TerritoryBoard room={room} id={me.id} onDrive={onClose} />
+            </Suspense>
+          ) : room.hostId === me.id ? (
+            <button onClick={() => network.command('territory-open')}>Mở giải giữ địa bàn</button>
+          ) : (
+            <p>Chủ phòng có thể mở giải giữ địa bàn.</p>
+          ))}
         {play?.kind === 'co-op' && (
           <section>
             <h3>Cùng chạm mục tiêu</h3>

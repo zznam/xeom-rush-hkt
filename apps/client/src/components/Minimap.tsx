@@ -1,8 +1,11 @@
+import type { FieldWaypoint } from './HUD';
 import React, { useEffect, useRef } from 'react';
 import {
   LANDMARKS,
   circuitGate,
   cargoTarget,
+  shuttleTarget,
+  type ShuttleRun,
   type CargoManifest,
   isCircuitActive,
   type CircuitRace,
@@ -21,6 +24,9 @@ const TIER_COLORS: Record<EPassengerTier, string> = {
 };
 
 interface MinimapProps {
+  shuttle?: ShuttleRun | null;
+  fieldWaypoint?: FieldWaypoint | null;
+  clearField?: () => void;
   race?: CircuitRace | null;
   cargo?: CargoManifest | null;
   navigation?: GameplayState['navigation'];
@@ -36,6 +42,9 @@ export const Minimap: React.FC<MinimapProps> = ({
   navigation,
   race,
   cargo,
+  shuttle,
+  fieldWaypoint,
+  clearField,
   localPlayerId,
   players,
   passengers,
@@ -81,9 +90,9 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.stroke();
     }
 
-    const depot = cargoTarget(cargo);
+    const depot = shuttleTarget(shuttle) ?? cargoTarget(cargo);
     if (depot) {
-      ctx.fillStyle = '#ffca72';
+      ctx.fillStyle = shuttle ? '#80def2' : '#ffca72';
       ctx.fillRect(depot.x * scale - 4, depot.y * scale - 4, 8, 8);
     } else if (race && isCircuitActive(race.phase)) {
       ctx.strokeStyle = '#76efca';
@@ -153,6 +162,14 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.fill();
     }
 
+    if (fieldWaypoint) {
+      ctx.strokeStyle = '#ffa8ef';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fieldWaypoint.x * scale, fieldWaypoint.y * scale, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // Draw local player (blue dot, larger, with direction indicator)
     const localPlayer = players.find((p) => p.id === localPlayerId);
     if (localPlayer) {
@@ -180,7 +197,19 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.lineTo(mx + Math.cos(localPlayer.angle) * dirLen, my + Math.sin(localPlayer.angle) * dirLen);
       ctx.stroke();
     }
-  }, [localPlayerId, players, passengers, carriedPassengerId, size, scale, navigation, race, cargo]);
+  }, [
+    localPlayerId,
+    players,
+    passengers,
+    carriedPassengerId,
+    size,
+    scale,
+    navigation,
+    race,
+    cargo,
+    shuttle,
+    fieldWaypoint,
+  ]);
 
   return (
     <div id='minimap-container' className={className}>
@@ -191,6 +220,12 @@ export const Minimap: React.FC<MinimapProps> = ({
         <span style={{ color: '#fbbf24' }}>● KD</span>
         <span style={{ color: '#c084fc' }}>● VIP</span>
         <span style={{ color: '#93c5fd' }}>● Bạn</span>
+        {shuttle && <span style={{ color: '#80def2' }}>■ Xe tuyến</span>}
+        {fieldWaypoint && (
+          <button type='button' onClick={clearField} aria-label={'Bỏ mốc dò sóng ' + fieldWaypoint.name}>
+            ◉ {fieldWaypoint.name} ×
+          </button>
+        )}
         {cargo && <span style={{ color: '#ffca72' }}>■ Bến hàng</span>}
       </div>
     </div>

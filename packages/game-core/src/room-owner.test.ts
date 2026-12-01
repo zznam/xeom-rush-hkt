@@ -183,3 +183,33 @@ it('omits absent supply state from durable rooms and restores only the saved sup
   expect(replacement.start()).toBe(true);
   noSupply(replacement);
 });
+
+it('persists only opted-in territory state, interrupts a restored tournament and clears it on rematch', () => {
+  const now = () => 1000;
+  const room = new RoomOwner(invite, { now });
+  const sa = join(room, a),
+    sb = join(room, b);
+  expect(Object.hasOwn(room.durable().state, 'territory')).toBe(false);
+  room.start();
+  let sequence = 0;
+  const cmd = (id: string, sock: RoomTransport, action: string, target?: string) =>
+    room.receive(
+      id,
+      sock,
+      'control:' + JSON.stringify({ version: 1, id: `t-${++sequence}`, action: 'territory-' + action, target }),
+    );
+  cmd(a, sa, 'open');
+  cmd(a, sa, 'enlist', '1');
+  cmd(b, sb, 'enlist', '2');
+  cmd(a, sa, 'start');
+  expect(room.view().territory?.phase).toBe('playing');
+  const saved = room.durable();
+  expect(saved).toStrictEqual(JSON.parse(JSON.stringify(saved)));
+  const restored = new RoomOwner(invite, { persisted: saved, now });
+  expect(restored.view().territory).toMatchObject({ phase: 'interrupted', reason: 'restart' });
+  expect(saved.state.territory?.phase).toBe('playing');
+  join(restored, a);
+  join(restored, b);
+  restored.start();
+  expect(Object.hasOwn(restored.durable().state, 'territory')).toBe(false);
+});

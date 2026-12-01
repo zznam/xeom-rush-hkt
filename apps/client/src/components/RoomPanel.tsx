@@ -1,9 +1,12 @@
 import { SupplySummary } from './SupplyBoard';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import type { RoomState } from '@xeom-rush/shared';
 import { network } from '../game/network';
 import { roomApiBase } from '../game/rooms';
 import { useGameDialog } from './useGameDialog';
+const TerritoryResults = lazy(() =>
+  import('./TerritoryBoard').then((module) => ({ default: module.TerritoryResults })),
+);
 export function RoomPanel({
   state,
   playerId,
@@ -92,6 +95,11 @@ export function RoomPanel({
               {t.failed || (t.completed ? 'Đã hoàn thành' : 'Chưa tới đích')}
             </p>
           ))}
+        {state.territory && state.status !== 'lobby' && (
+          <Suspense fallback={<p role='status'>Đang tải kết quả địa bàn…</p>}>
+            <TerritoryResults state={state.territory} />
+          </Suspense>
+        )}
         {state.supply && state.status !== 'lobby' && <SupplySummary state={state.supply} />}
         {!!state.results.length && (
           <ol className='room-results'>
