@@ -32,6 +32,7 @@ export interface RoomState {
   ownerEpoch: string;
   emptyExpiresAt: number;
   teamPlay?: TeamPlayState | null;
+  supply?: import('./supply-run').SupplyState;
   emotes?: RoomEmote[];
 }
 export interface DurableRoom {

@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import {
   LANDMARKS,
   circuitGate,
+  cargoTarget,
+  type CargoManifest,
   isCircuitActive,
   type CircuitRace,
   DISTRICTS,
@@ -20,6 +22,7 @@ const TIER_COLORS: Record<EPassengerTier, string> = {
 
 interface MinimapProps {
   race?: CircuitRace | null;
+  cargo?: CargoManifest | null;
   navigation?: GameplayState['navigation'];
   localPlayerId: string | null;
   players: PlayerState[];
@@ -32,6 +35,7 @@ interface MinimapProps {
 export const Minimap: React.FC<MinimapProps> = ({
   navigation,
   race,
+  cargo,
   localPlayerId,
   players,
   passengers,
@@ -77,7 +81,11 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.stroke();
     }
 
-    if (race && isCircuitActive(race.phase)) {
+    const depot = cargoTarget(cargo);
+    if (depot) {
+      ctx.fillStyle = '#ffca72';
+      ctx.fillRect(depot.x * scale - 4, depot.y * scale - 4, 8, 8);
+    } else if (race && isCircuitActive(race.phase)) {
       ctx.strokeStyle = '#76efca';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -172,7 +180,7 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.lineTo(mx + Math.cos(localPlayer.angle) * dirLen, my + Math.sin(localPlayer.angle) * dirLen);
       ctx.stroke();
     }
-  }, [localPlayerId, players, passengers, carriedPassengerId, size, scale, navigation, race]);
+  }, [localPlayerId, players, passengers, carriedPassengerId, size, scale, navigation, race, cargo]);
 
   return (
     <div id='minimap-container' className={className}>
@@ -183,6 +191,7 @@ export const Minimap: React.FC<MinimapProps> = ({
         <span style={{ color: '#fbbf24' }}>● KD</span>
         <span style={{ color: '#c084fc' }}>● VIP</span>
         <span style={{ color: '#93c5fd' }}>● Bạn</span>
+        {cargo && <span style={{ color: '#ffca72' }}>■ Bến hàng</span>}
       </div>
     </div>
   );

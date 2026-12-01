@@ -47,10 +47,21 @@ test('failed city verification shows an error and a subsequent join recovers', a
 
 test('brief socket interruption reconnects the same ride and identity', async ({ page, request }) => {
   let first: WebSocketRoute | undefined;
+  let releaseHandshake!: () => void;
+  const resume = new Promise<void>((resolve) => {
+    releaseHandshake = resolve;
+  });
   const connections: string[] = [];
   await page.routeWebSocket(`ws://localhost:${port}/**`, (socket) => {
     connections.push(socket.url());
-    socket.connectToServer();
+    const server = socket.connectToServer();
+    if (first) {
+      // Hold the replacement handshake until keyboard assertions finish, even on a fast host.
+      server.onMessage(async (message) => {
+        await resume;
+        socket.send(message);
+      });
+    }
     first ??= socket;
   });
   await page.addInitScript(() => localStorage.setItem('xeom:tutorial', 'done'));
@@ -67,11 +78,26 @@ test('brief socket interruption reconnects the same ride and identity', async ({
   };
   const before = await state();
   expect(first).toBeDefined();
+  await page.getByRole('button', { name: 'Hồ sơ', exact: true }).click();
+  await page.getByRole('button', { name: 'Điều hành', exact: true }).click();
+  await page.getByRole('button', { name: 'Bến hàng', exact: true }).click();
   // Use an application close code: the browser API cannot forward reserved 1012 to the real server.
   await first!.close({ code: 4000, reason: 'Local E2E brief interruption' });
-  await expect(page.locator('.connection-cover')).toBeVisible();
+  const reconnect = page.getByRole('dialog', { name: 'Chờ chút nha…' });
+  const leave = reconnect.getByRole('button', { name: 'Về trang chủ' });
+  await expect(leave).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(leave).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(leave).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(reconnect).toBeVisible();
+  releaseHandshake();
   await expect.poll(() => connections.length).toBe(2);
   await expect(page.locator('.connection-cover')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Sàn bến hàng' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Điều hành' }).getByRole('button', { name: 'Đóng' })).toBeFocused();
+  await page.keyboard.press('Escape');
   const after = await state();
   expect(after.player.id).toBe(before.player.id);
   expect(after.player.score).toBe(before.player.score);

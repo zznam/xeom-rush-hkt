@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   JOB_LABELS,
   activeObjectives,
@@ -15,6 +15,8 @@ import { roomApiBase } from '../game/rooms';
 import { CareerContracts } from './CareerContracts';
 import { ShiftNotebook } from './ShiftNotebook';
 import { shiftMetrics } from '../game/shift-notebook';
+
+const FleetDepot = lazy(() => import('./FleetDepot').then((module) => ({ default: module.FleetDepot })));
 
 type PublicCareer = Omit<CareerProfile, 'contributions'>;
 export function DriverPanel({
@@ -39,7 +41,7 @@ export function DriverPanel({
   onCommand: (action: string, target?: string) => void;
 }) {
   const dialogRef = useGameDialog(true, onClose);
-  const [contracts, setContracts] = useState(false);
+  const [tool, setTool] = useState<'contracts' | 'fleet' | null>(null);
   const [leaders, setLeaders] = useState<PublicCareer[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -68,11 +70,22 @@ export function DriverPanel({
         </header>
         <nav aria-label='Công cụ tài xế'>
           <button onClick={onOperations}>Điều hành</button>{' '}
-          <button aria-expanded={contracts} onClick={() => setContracts(!contracts)}>
+          <button
+            aria-expanded={tool === 'contracts'}
+            onClick={() => setTool(tool === 'contracts' ? null : 'contracts')}
+          >
             Hợp đồng nghề
           </button>
+          <button aria-expanded={tool === 'fleet'} onClick={() => setTool(tool === 'fleet' ? null : 'fleet')}>
+            Hợp tác xã
+          </button>
         </nav>
-        {contracts && <CareerContracts />}
+        {tool === 'contracts' && <CareerContracts />}
+        {tool === 'fleet' && (
+          <Suspense fallback={<p>Đang mở đội xe…</p>}>
+            <FleetDepot />
+          </Suspense>
+        )}
         <ShiftNotebook metrics={shiftMetrics(score, deliveries, summary)} />
         <h3>Nghề nghiệp của bạn</h3>
         {career ? (

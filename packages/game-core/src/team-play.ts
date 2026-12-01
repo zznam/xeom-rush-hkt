@@ -185,6 +185,17 @@ export class TeamPlay {
     const landmark = LANDMARKS.find((l) => l.id === team.legs[team.leg])!,
       rider = this.world.getPlayer(m.playerId);
     if (!rider) return null;
+    return {
+      label: `${team.carrierId === id ? (team.handoffPending ? 'Trao gói cho đồng đội' : 'Mang gói tiếp sức') : 'Điểm gặp đồng đội'} · ${landmark.name} · ${team.leg + 1}/${team.legs.length}`,
+      navigation: this.landmarkNavigation(id, rider, landmark, 'relay'),
+    };
+  }
+  public landmarkNavigation(
+    id: string,
+    rider: Vector2D,
+    landmark: Vector2D & { id: string },
+    activity: 'relay' | 'supply',
+  ) {
     const key = `${landmark.id}:${this.world.getCityLife().roadRevision}`,
       cached = this.routes.get(id);
     const route =
@@ -197,19 +208,13 @@ export class TeamPlay {
       route,
     });
     return {
-      label: `${team.carrierId === id ? (team.handoffPending ? 'Trao gói cho đồng đội' : 'Mang gói tiếp sức') : 'Điểm gặp đồng đội'} · ${landmark.name} · ${team.leg + 1}/${team.legs.length}`,
-      navigation: {
-        targetId: `relay-${landmark.id}`,
-        target: { x: landmark.x, y: landmark.y },
-        route,
-        distance: route.reduce(
-          (sum, p, i) => sum + (i ? Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0),
-          0,
-        ),
-        pickupExpiryTick: 0,
-        tier: 0,
-        fare: { base: 0, combo: 0, environment: 0, clean: 0, tip: 0, total: 0 },
-      },
+      targetId: `${activity}-${landmark.id}`,
+      target: { x: landmark.x, y: landmark.y },
+      route,
+      distance: route.reduce((sum, p, i) => sum + (i ? Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0),
+      pickupExpiryTick: 0,
+      tier: 0,
+      fare: { base: 0, combo: 0, environment: 0, clean: 0, tip: 0, total: 0 },
     };
   }
 }

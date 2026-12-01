@@ -1,6 +1,7 @@
 import {
   COSMETICS,
   circuitGate,
+  cargoTarget,
   isCircuitActive,
   GRID_RADIUS,
   cityAtTick,
@@ -555,19 +556,20 @@ export class GameRenderer {
     const nav = this.gameplay?.navigation;
     const race = this.gameplay?.circuit?.race;
     const circuit = race && isCircuitActive(race.phase) ? race : null;
-    if (!nav && !circuit) return;
+    const depot = cargoTarget(this.gameplay?.cargo?.manifest);
+    if (!nav && !circuit && !depot) return;
     ctx.save();
     ctx.strokeStyle = '#ffcb68';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    (circuit ? [] : nav!.route).forEach((p, i) => {
+    (circuit || depot ? [] : nav!.route).forEach((p, i) => {
       if (i) ctx.lineTo(p.x, p.y);
       else ctx.moveTo(p.x, p.y);
     });
     ctx.stroke();
-    const target = circuit ? circuitGate(circuit) : nav!.target;
+    const target = depot ?? (circuit ? circuitGate(circuit) : nav!.target);
     ctx.strokeStyle = this.gameplay?.trip ? '#ed735f' : '#428b68';
     ctx.fillStyle = this.gameplay?.trip ? '#ed735f25' : '#428b6825';
     ctx.lineWidth = 4;
@@ -578,7 +580,7 @@ export class GameRenderer {
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#264e3d';
-    ctx.fillText(circuit ? '⚑' : this.gameplay?.trip ? '🏁' : '🙋', target.x, target.y + 7);
+    ctx.fillText(depot ? '📦' : circuit ? '⚑' : this.gameplay?.trip ? '🏁' : '🙋', target.x, target.y + 7);
     const dx = target.x - this.camera.x,
       dy = target.y - this.camera.y;
     const distance = Math.hypot(dx, dy);

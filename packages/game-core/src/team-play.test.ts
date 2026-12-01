@@ -123,3 +123,31 @@ it('accepts only catalog emotes at a three-second cooldown', () => {
   f.command(ids[0], 'emote', 'thanks');
   expect(f.room.view().emotes?.[0].id).toBe('thanks');
 });
+
+it('enforces host and mode boundaries, persists supply scores after owner interruption and resets on rematch', () => {
+  const f = fixture();
+  f.join(ids[0]);
+  f.join(ids[1]);
+  f.command(ids[0], 'room-mode', undefined, 'co-op');
+  expect(f.room.start()).toBe(true);
+  f.command(ids[1], 'supply-start');
+  expect(f.room.view().supply).toBeUndefined();
+  f.command(ids[0], 'supply-start');
+  f.command(ids[0], 'supply-join');
+  const depot = LANDMARKS.find((p) => p.id === 'ben-thanh')!;
+  f.position(ids[0], depot.x, depot.y);
+  f.command(ids[0], 'supply-load', 'meals');
+  const post = LANDMARKS.find((p) => p.id === 'duc-ba')!;
+  f.position(ids[0], post.x, post.y);
+  f.command(ids[0], 'supply-deliver', post.id);
+  expect(f.room.view().supply?.credits[ids[0]]).toMatchObject({ deliveries: 1, points: 120 });
+  expect(f.room.world.getSessionStatsForPlayer(`room-${ids[0]}`)!.deliveriesCount).toBe(0);
+  const resumed = new RoomOwner(invite, { persisted: f.room.durable() });
+  expect(resumed.view().status).toBe('interrupted');
+  expect(resumed.view().supply?.points).toBe(120);
+  f.advance(300001);
+  f.command(ids[0], 'room-mode', undefined, 'competitive');
+  expect(f.room.start()).toBe(true);
+  f.command(ids[0], 'supply-start');
+  expect(f.room.view().supply).toBeUndefined();
+});

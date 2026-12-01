@@ -1,3 +1,4 @@
+import { SupplySummary } from './SupplyBoard';
 import { useState } from 'react';
 import type { RoomState } from '@xeom-rush/shared';
 import { network } from '../game/network';
@@ -91,6 +92,7 @@ export function RoomPanel({
               {t.failed || (t.completed ? 'Đã hoàn thành' : 'Chưa tới đích')}
             </p>
           ))}
+        {state.supply && state.status !== 'lobby' && <SupplySummary state={state.supply} />}
         {!!state.results.length && (
           <ol className='room-results'>
             {state.results.map((p) => (

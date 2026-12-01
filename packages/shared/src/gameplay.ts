@@ -87,6 +87,7 @@ export interface GameplayState {
   movement?: import('./movement').MovementInputState & { seq: number };
   teamNavigation?: string;
   circuit?: import('./circuits').CircuitState;
+  cargo?: import('./cargo').CargoState;
   tick: number;
   practice: boolean;
   practiceCompleted: boolean;

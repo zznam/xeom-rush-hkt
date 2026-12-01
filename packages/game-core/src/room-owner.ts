@@ -1,5 +1,6 @@
 import {
   ROOM_DURATION_MS,
+  supplyLandmark,
   ROOM_EMPTY_TTL_MS,
   ROOM_RECONNECT_MS,
   MAP_SIZE,
@@ -20,6 +21,7 @@ import {
 } from '@xeom-rush/shared';
 import { TickMetrics } from './tick-metrics';
 import { TeamPlay } from './team-play';
+import { SupplyOperation } from './supply-operation';
 import { GameWorld } from './world';
 import { BotManager } from './bot-ai';
 export interface RoomTransport {
@@ -50,6 +52,16 @@ export class RoomOwner {
   public state: RoomState;
   private bots: BotManager;
   private teams: TeamPlay;
+  private supply = new SupplyOperation();
+  private supplyRiders() {
+    return [...this.members.values()].map((p) => ({
+      id: p.id,
+      name: p.username,
+      position: this.world.getPlayer(p.playerId),
+      connected: !!p.socket && p.joined,
+      disconnectedAt: p.disconnectedAt,
+    }));
+  }
   private teamMembers() {
     return [...this.members.values()].map((p) => ({
       id: p.id,
@@ -107,6 +119,7 @@ export class RoomOwner {
         emptyExpiresAt: options.persisted.state.emptyExpiresAt || this.now() + ROOM_EMPTY_TTL_MS,
       };
       this.teams.state = options.persisted.state.teamPlay ?? null;
+      this.supply = new SupplyOperation(options.persisted.state.supply);
       for (const p of this.state.players) {
         this.members.set(p.id, this.member(p.id, p.username, p.team));
         this.world.addPlayer(p.playerId, p.username);
@@ -202,6 +215,7 @@ export class RoomOwner {
     const p = this.members.get(id);
     if (!p) return;
     this.capture();
+    this.supply.withdraw(id);
     p.socket?.close(1000, 'Đã rời phòng.');
     this.world.removePlayer(p.playerId);
     this.members.delete(id);
@@ -304,6 +318,16 @@ export class RoomOwner {
       return;
     }
     if (this.state.status === 'running') {
+      if (c.action.startsWith('supply-')) {
+        if (this.state.mode !== 'co-op') return;
+        const message = this.supply.command(p.id, p.id === this.state.hostId, c, this.supplyRiders(), this.now());
+        if (message) this.control(p, 'supply-notice', message);
+        else {
+          this.dirty = true;
+          this.broadcastState();
+        }
+        return;
+      }
       if (c.action === 'emote' && this.teams.emote(p.id, c.target ?? '')) this.broadcastState();
       if (c.action === 'dispatch-job' && this.teams.dispatch(p.id)) {
         this.dirty = true;
@@ -370,6 +394,7 @@ export class RoomOwner {
     this.teams.start(this.state.mode, starters);
     this.retained.clear();
     this.state.roundId = crypto.randomUUID();
+    this.supply = new SupplyOperation();
     this.state.status = 'running';
     this.state.results = [];
     this.state.reason = '';
@@ -476,6 +501,14 @@ export class RoomOwner {
         gameplay.trip = null;
         gameplay.offers = [];
       }
+      if (gameplay && !relay && !gameplay.trip && this.supply.state?.status === 'running') {
+        const id = this.supply.state.volunteers[p.id]?.waypoint;
+        const site = id && supplyLandmark(id);
+        if (site && rider) {
+          gameplay.teamNavigation = `Tiếp tế · ${site.name}`;
+          gameplay.navigation = this.teams.landmarkNavigation(p.id, rider, site, 'supply');
+        }
+      }
       this.control(p, 'gameplay', gameplay);
       this.control(p, 'appearance', this.world.getAppearances());
       p.socket.send(
@@ -484,8 +517,11 @@ export class RoomOwner {
     }
   }
   public view(): RoomState {
+    if (this.state.status === 'running' && this.supply.state?.status === 'running')
+      this.supply.updateRoster(this.supplyRiders(), this.now());
     return {
       ...this.state,
+      supply: this.supply.state,
       teamPlay:
         this.teams.state?.kind === 'relay'
           ? {

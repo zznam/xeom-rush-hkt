@@ -1,0 +1,40 @@
+.fleet-depot {
+  margin-block: 14px;
+}
+.fleet-depot fieldset {
+  min-width: 0;
+  border: 1px solid #8a9f8f;
+  border-radius: 10px;
+  padding: 12px;
+}
+.fleet-depot details {
+  padding: 8px 0;
+}
+.fleet-depot summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.fleet-depot table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.fleet-depot th,
+.fleet-depot td {
+  padding: 4px 2px;
+  text-align: left;
+  border-bottom: 1px solid #aeb9aa;
+}
+.fleet-depot button {
+  margin: 3px 3px 3px 0;
+}
+.fleet-vehicle {
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  padding-block: 8px;
+  border-top: 1px solid #aeb9aa;
+}
+.fleet-vehicle select {
+  max-width: 100%;
+}

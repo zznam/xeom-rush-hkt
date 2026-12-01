@@ -1,0 +1,75 @@
+.replay-studio,
+.replay-playback,
+.replay-playback fieldset {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.replay-studio h3,
+.replay-studio p {
+  margin: 0;
+}
+.replay-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: end;
+}
+.replay-studio label {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 0.88rem;
+}
+.replay-studio label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+.replay-studio input:not([type='checkbox']),
+.replay-studio select {
+  color: #28483e;
+  background: #fffdf5;
+  border: 1px solid #738d7b;
+  border-radius: 7px;
+  padding: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  font: inherit;
+  box-sizing: border-box;
+}
+.replay-studio input[type='range'] {
+  width: 100%;
+}
+.replay-studio fieldset {
+  border: 1px solid #9fb39e;
+  border-radius: 10px;
+  padding: 10px;
+}
+.replay-studio legend {
+  padding: 0 5px;
+  font-weight: 700;
+}
+.replay-studio small {
+  line-height: 1.45;
+}
+.replay-map {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid #97b59e;
+  border-radius: 9px;
+  width: 100%;
+  height: 225px;
+  cursor: crosshair;
+}
+.replay-events {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.replay-studio button:disabled {
+  opacity: 0.55;
+}
