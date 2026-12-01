@@ -1,5 +1,8 @@
 import {
   COSMETICS,
+  circuitGate,
+  isCircuitActive,
+  GRID_RADIUS,
   cityAtTick,
   jobIndex,
   type GameplayState,
@@ -550,30 +553,32 @@ export class GameRenderer {
 
   private drawNavigation(ctx: CanvasRenderingContext2D): void {
     const nav = this.gameplay?.navigation;
-    if (!nav) return;
+    const race = this.gameplay?.circuit?.race;
+    const circuit = race && isCircuitActive(race.phase) ? race : null;
+    if (!nav && !circuit) return;
     ctx.save();
     ctx.strokeStyle = '#ffcb68';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    nav.route.forEach((p, i) => {
+    (circuit ? [] : nav!.route).forEach((p, i) => {
       if (i) ctx.lineTo(p.x, p.y);
       else ctx.moveTo(p.x, p.y);
     });
     ctx.stroke();
-    const target = nav.target;
+    const target = circuit ? circuitGate(circuit) : nav!.target;
     ctx.strokeStyle = this.gameplay?.trip ? '#ed735f' : '#428b68';
     ctx.fillStyle = this.gameplay?.trip ? '#ed735f25' : '#428b6825';
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.arc(target.x, target.y, 35, 0, Math.PI * 2);
+    ctx.arc(target.x, target.y, circuit ? GRID_RADIUS : 35, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#264e3d';
-    ctx.fillText(this.gameplay?.trip ? '🏁' : '🙋', target.x, target.y + 7);
+    ctx.fillText(circuit ? '⚑' : this.gameplay?.trip ? '🏁' : '🙋', target.x, target.y + 7);
     const dx = target.x - this.camera.x,
       dy = target.y - this.camera.y;
     const distance = Math.hypot(dx, dy);

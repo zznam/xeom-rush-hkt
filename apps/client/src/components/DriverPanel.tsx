@@ -12,6 +12,7 @@ import {
 import { useGameDialog } from './useGameDialog';
 import { inputHandler } from '../game/input';
 import { roomApiBase } from '../game/rooms';
+import { CareerContracts } from './CareerContracts';
 import { ShiftNotebook } from './ShiftNotebook';
 import { shiftMetrics } from '../game/shift-notebook';
 
@@ -24,6 +25,7 @@ export function DriverPanel({
   score,
   deliveries,
   onCommand,
+  onOperations,
   onClose,
 }: {
   career: PublicCareer | null;
@@ -33,9 +35,11 @@ export function DriverPanel({
   score: number;
   deliveries: number;
   onClose: () => void;
+  onOperations: () => void;
   onCommand: (action: string, target?: string) => void;
 }) {
   const dialogRef = useGameDialog(true, onClose);
+  const [contracts, setContracts] = useState(false);
   const [leaders, setLeaders] = useState<PublicCareer[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -62,6 +66,13 @@ export function DriverPanel({
             Đóng
           </button>
         </header>
+        <nav aria-label='Công cụ tài xế'>
+          <button onClick={onOperations}>Điều hành</button>{' '}
+          <button aria-expanded={contracts} onClick={() => setContracts(!contracts)}>
+            Hợp đồng nghề
+          </button>
+        </nav>
+        {contracts && <CareerContracts />}
         <ShiftNotebook metrics={shiftMetrics(score, deliveries, summary)} />
         <h3>Nghề nghiệp của bạn</h3>
         {career ? (

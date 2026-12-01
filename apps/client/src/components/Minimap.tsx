@@ -1,6 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import {
   LANDMARKS,
+  circuitGate,
+  isCircuitActive,
+  type CircuitRace,
   DISTRICTS,
   type GameplayState,
   type PlayerState,
@@ -16,6 +19,7 @@ const TIER_COLORS: Record<EPassengerTier, string> = {
 };
 
 interface MinimapProps {
+  race?: CircuitRace | null;
   navigation?: GameplayState['navigation'];
   localPlayerId: string | null;
   players: PlayerState[];
@@ -27,6 +31,7 @@ interface MinimapProps {
 
 export const Minimap: React.FC<MinimapProps> = ({
   navigation,
+  race,
   localPlayerId,
   players,
   passengers,
@@ -72,7 +77,19 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.stroke();
     }
 
-    if (navigation) {
+    if (race && isCircuitActive(race.phase)) {
+      ctx.strokeStyle = '#76efca';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      race.course.gates.forEach((point, index) => {
+        if (index) ctx.lineTo(point.x * scale, point.y * scale);
+        else ctx.moveTo(point.x * scale, point.y * scale);
+      });
+      ctx.stroke();
+      const target = circuitGate(race);
+      ctx.fillStyle = '#76efca';
+      ctx.fillRect(target.x * scale - 3, target.y * scale - 3, 6, 6);
+    } else if (navigation) {
       ctx.strokeStyle = '#ffcf69';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -155,7 +172,7 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.lineTo(mx + Math.cos(localPlayer.angle) * dirLen, my + Math.sin(localPlayer.angle) * dirLen);
       ctx.stroke();
     }
-  }, [localPlayerId, players, passengers, carriedPassengerId, size, scale, navigation]);
+  }, [localPlayerId, players, passengers, carriedPassengerId, size, scale, navigation, race]);
 
   return (
     <div id='minimap-container' className={className}>

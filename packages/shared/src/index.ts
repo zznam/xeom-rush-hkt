@@ -18,3 +18,4 @@ export * from './progression';
 export * from './rooms';
 export * from './share';
 export * from './records';
+export * from './circuits';
