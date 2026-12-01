@@ -150,3 +150,36 @@ it('preserves natural city weather across rematches and owner replacement while 
   expect(replacement.world.getCityLife().phase).toBe('night');
   expect(replacement.state.remainingTicks).toBeLessThanOrEqual(6000);
 });
+
+it('omits absent supply state from durable rooms and restores only the saved supply round', () => {
+  const now = () => 1000;
+  const room = new RoomOwner(invite, { now });
+  const noSupply = (owner: RoomOwner) => {
+    const durable = owner.durable();
+    expect(Object.hasOwn(durable.state, 'supply')).toBe(false);
+    expect(durable).toStrictEqual(JSON.parse(JSON.stringify(durable)));
+  };
+  noSupply(room);
+  const host = join(room, a);
+  join(room, b);
+  const command = (action: string, sequence: number, value?: string) =>
+    room.receive(a, host, 'control:' + JSON.stringify({ version: 1, id: `message-${sequence}`, action, value }));
+  command('room-mode', 1, 'co-op');
+  noSupply(room);
+  expect(room.start()).toBe(true);
+  noSupply(room);
+
+  command('supply-start', 2);
+  command('supply-join', 3);
+  const durable = room.durable();
+  expect(durable.state.supply?.volunteers[a]).toEqual({ cargo: null, waypoint: null });
+  const stored = JSON.parse(JSON.stringify(durable));
+  expect(durable).toStrictEqual(stored);
+  const replacement = new RoomOwner(invite, { now, persisted: stored });
+  expect(replacement.durable().state.supply).toStrictEqual(durable.state.supply);
+
+  join(replacement, a);
+  join(replacement, b);
+  expect(replacement.start()).toBe(true);
+  noSupply(replacement);
+});

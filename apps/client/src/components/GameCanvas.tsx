@@ -5,13 +5,13 @@ import { roomApiBase } from '../game/rooms';
 import type { RoomState } from '@xeom-rush/shared';
 import { SettingsPanel } from './SettingsPanel';
 import { useGameDialog } from './useGameDialog';
-import { ShiftOperations } from './ShiftOperations';
 import { DriverPanel } from './DriverPanel';
+import { ShiftOperations } from './ShiftOperations';
 import { ShiftResult } from './ShiftNotebook';
 import { shiftMetrics, type ShiftRecord, type ShiftMode } from '../game/shift-notebook';
 import type { CareerProfile, ShiftSummary, GameplayState } from '@xeom-rush/shared';
 import { formatShiftShare } from '@xeom-rush/shared';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { network, type ConnectionState, type ServerEnd } from '../game/network';
 import { loadPreferences, savePreferences, readStored, writeStored } from '../game/preferences';
 import { inputHandler } from '../game/input';
@@ -43,6 +43,48 @@ interface GameCanvasProps {
   onRoomJoin?: (url: string, name?: string) => void;
 }
 
+function ConnectionDialog({ state, onLeave }: { state: ConnectionState; onLeave: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    inputHandler.suspend();
+    return () => {
+      dialog.close();
+      inputHandler.resume();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className='connection-cover'
+      role='dialog'
+      aria-labelledby='connection-title'
+      aria-describedby='connection-description'
+      onCancel={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        // The return button is the only action while the socket is unavailable.
+        if (event.key === 'Tab') event.preventDefault();
+      }}
+    >
+      <div className='connection-card'>
+        <span aria-hidden='true' style={{ fontSize: 40 }}>
+          🛵
+        </span>
+        <h2 id='connection-title'>{state === 'connecting' ? 'Đang lên xe…' : 'Chờ chút nha…'}</h2>
+        <p id='connection-description'>
+          {state === 'connecting'
+            ? 'Đang tìm đường vào thành phố.'
+            : 'Mạng hơi chậm. Đang kết nối lại chuyến xe của bạn.'}
+        </p>
+        <button className='toon-button' onClick={onLeave}>
+          Về trang chủ
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cityLabel, onDisconnect, onRoomJoin }) => {
   const [showTeam, setShowTeam] = useState(false);
   const [room, setRoom] = useState<RoomState | null>(null);
@@ -61,6 +103,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
   const rendererRef = useRef<GameRenderer | null>(null);
 
   // States for HUD / Debug dashboard
+  const replaySource = useRef<{ receivedAt: number; player: PlayerState } | null>(null);
   const [localPlayer, setLocalPlayer] = useState<PlayerState | null>(null);
   const [players, setPlayers] = useState<PlayerState[]>([]);
   const [passengers, setPassengers] = useState<PassengerState[]>([]);
@@ -193,6 +236,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
 
     // Register networking callbacks
     const unsubscribeConfig = network.registerConfigCallback((config: ConfigPayload) => {
+      replaySource.current = null;
       prediction.configure();
       prediction.clear();
       interpolation.clear();
@@ -311,6 +355,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
 
       // 8. Perform server reconciliation on local player state
       if (localStateFromServer) {
+        replaySource.current = { receivedAt: performance.now(), player: localStateFromServer };
         // Detect pickup / dropoff for sound effects
         const prevPassengerId = previousPassengerIdRef.current;
         const currPassengerId = localStateFromServer.passengerId;
@@ -597,16 +642,19 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
       )}
       {!showResults && (
         <ShiftOperations
-          open={showOperations}
+          open={showOperations && connectionState === 'connected'}
+          sampleSource={replaySource}
           onClose={() => setShowOperations(false)}
           player={localPlayer}
           gameplay={gameplay}
           publicCity={!room}
+          mode={room ? 'friends' : playMode}
+          connected={connectionState === 'connected'}
           speed={citySpeed}
           visited={career?.summary.visited}
         />
       )}
-      {showDriver && (
+      {showDriver && connectionState === 'connected' && (
         <DriverPanel
           onOperations={() => {
             setShowDriver(false);
@@ -686,20 +734,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
         </nav>
       </footer>
       {connectionState !== 'connected' && !showResults && (
-        <div className='connection-cover'>
-          <div className='connection-card' role='status'>
-            <span style={{ fontSize: 40 }}>🛵</span>
-            <h2>{connectionState === 'connecting' ? 'Đang lên xe…' : 'Chờ chút nha…'}</h2>
-            <p>
-              {connectionState === 'connecting'
-                ? 'Đang tìm đường vào thành phố.'
-                : 'Mạng hơi chậm. Đang kết nối lại chuyến xe của bạn.'}
-            </p>
-            <button className='toon-button' onClick={() => onDisconnect()}>
-              Về trang chủ
-            </button>
-          </div>
-        </div>
+        <ConnectionDialog state={connectionState} onLeave={() => onDisconnect()} />
       )}
       {showResults && (
         <div className='results-cover'>

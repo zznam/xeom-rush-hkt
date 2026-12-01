@@ -33,6 +33,7 @@ import {
   type PedestrianState,
   type ViolationType,
 } from '@xeom-rush/shared';
+import { CargoExchange } from './cargo-exchange';
 import { CircuitMeet } from './circuit-meet';
 import { SpatialGrid } from './spatial-grid';
 import { PhysicsEngine } from './physics';
@@ -51,10 +52,22 @@ function getStreakMultiplier(streak: number): number {
 }
 
 export class GameWorld {
+  private readonly freight = new CargoExchange();
+  public cargoCommand(id: string, action: string, target = '', value = '') {
+    const player = this.players.get(id);
+    if (!this.options.cargo || !player) return 'Bến hàng chưa mở ở thành phố này.';
+    if (action === 'cargo-book') {
+      if (player.passengerId || this.practice.has(id) || this.circuits.isActive(id))
+        return 'Hãy hoàn tất chuyến hiện tại.';
+      return this.freight.book(id, target, value, this.tickCount);
+    }
+    return this.freight.command(id, action, target, this.tickCount);
+  }
   private readonly circuits = new CircuitMeet();
   public enterCircuit(id: string, owner: string, format: string, reverse: boolean) {
     const player = this.players.get(id);
-    if (!this.options.circuits || !player || player.passengerId || this.practice.has(id)) return false;
+    if (!this.options.circuits || !player || player.passengerId || this.practice.has(id) || this.freight.active(id))
+      return false;
     return this.circuits.start(id, owner, this.periods.daily.slice(2), format, reverse, this.rules);
   }
   public leaveCircuit(id: string) {
@@ -89,6 +102,7 @@ export class GameWorld {
     const p = this.players.get(id);
     if (
       !this.options.enhanced ||
+      this.freight.active(id) ||
       this.circuits.isActive(id) ||
       !p ||
       p.passengerId ||
@@ -184,6 +198,7 @@ export class GameWorld {
   constructor(
     private options: {
       circuits?: boolean;
+      cargo?: boolean;
       enhanced?: boolean;
       now?: () => number;
       initialTick?: number;
@@ -265,6 +280,7 @@ export class GameWorld {
   }
 
   public removePlayer(id: string): void {
+    this.freight.remove(id, this.tickCount);
     this.circuits.leave(id);
     const player = this.players.get(id);
     if (player) {
@@ -499,6 +515,7 @@ export class GameWorld {
     return {
       version: 1,
       movement: { seq: p.lastProcessedSeq, ...(this.movement.get(id) ?? { dx: 0, dy: 0, angle: p.angle }) },
+      ...(this.options.cargo ? { cargo: this.freight.view(id, this.tickCount) } : {}),
       ...(this.options.circuits ? { circuit: this.circuits.view(id, this.periods.daily.slice(2)) } : {}),
       practice: this.practice.has(id),
       practiceCompleted: this.practiceCompleted.has(id),
@@ -749,7 +766,9 @@ export class GameWorld {
     // Resolve fares only after every collision and violation for this tick.
     for (const player of this.players.values()) {
       if (!player.connected) continue;
-      if (this.circuits.isActive(player.id)) this.circuits.advance(player.id, player.username, player, this.tickCount);
+      if (this.freight.active(player.id)) this.freight.advance(player.id, player, this.tickCount);
+      else if (this.circuits.isActive(player.id))
+        this.circuits.advance(player.id, player.username, player, this.tickCount);
       else this.checkPlayerInteractions(player);
     }
 
@@ -968,6 +987,7 @@ export class GameWorld {
       if (job && type !== 'red-light') job.damage = Math.min(1, job.damage + 0.25);
     }
     this.circuits.violation(player.id);
+    if (type !== 'red-light') this.freight.damage(player.id);
     player.lastViolation = {
       type,
       amount,

@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState, type RefObject } from 'react';
+import { isCircuitActive } from '@xeom-rush/shared';
+import { CargoExchange } from './CargoExchange';
+import type { ShiftMode } from '../game/shift-notebook';
 import type { GameplayState, PlayerState } from '@xeom-rush/shared';
 import { CityCircuit } from './CityCircuit';
 import { RoutePlanner } from './RoutePlanner';
 import { useGameDialog } from './useGameDialog';
+
+const ReplayStudio = lazy(() => import('./ReplayStudio').then((module) => ({ default: module.ReplayStudio })));
 
 export function ShiftOperations({
   open,
@@ -11,6 +16,9 @@ export function ShiftOperations({
   gameplay,
   visited,
   publicCity,
+  mode,
+  connected,
+  sampleSource,
   speed,
 }: {
   open: boolean;
@@ -19,10 +27,14 @@ export function ShiftOperations({
   gameplay: GameplayState | null;
   visited?: readonly string[];
   publicCity: boolean;
+  mode: ShiftMode;
+  connected: boolean;
+  sampleSource: RefObject<{ receivedAt: number; player: PlayerState } | null>;
   speed: number;
 }) {
   const ref = useGameDialog(open, onClose);
-  const [section, setSection] = useState<'route' | 'circuit'>('route');
+  const [openedReplay, setOpenedReplay] = useState(false);
+  const [section, setSection] = useState<'route' | 'circuit' | 'cargo' | 'replay'>('route');
   return (
     <div className={open ? 'club-cover' : undefined} hidden={!open}>
       <section
@@ -42,6 +54,20 @@ export function ShiftOperations({
               <button aria-pressed={section === 'route'} onClick={() => setSection('route')}>
                 Lộ trình
               </button>{' '}
+              <button
+                aria-pressed={section === 'replay'}
+                onClick={() => {
+                  setOpenedReplay(true);
+                  setSection('replay');
+                }}
+              >
+                Xem lại
+              </button>{' '}
+              {publicCity && gameplay?.cargo && (
+                <button aria-pressed={section === 'cargo'} onClick={() => setSection('cargo')}>
+                  Bến hàng
+                </button>
+              )}{' '}
               {publicCity && (
                 <button aria-pressed={section === 'circuit'} onClick={() => setSection('circuit')}>
                   Đường đua
@@ -55,12 +81,36 @@ export function ShiftOperations({
           player={player}
           gameplay={gameplay}
           visited={visited}
-          visible={open && (section === 'route' || !publicCity)}
+          visible={open && (section === 'route' || (!publicCity && section !== 'replay'))}
         />
+        {openedReplay && (
+          <Suspense fallback={open && section === 'replay' ? <p>Đang mở bản ghi…</p> : null}>
+            <ReplayStudio
+              sampleSource={sampleSource}
+              visible={open && section === 'replay'}
+              player={player}
+              gameplay={gameplay}
+              connected={connected}
+              mode={mode}
+            />
+          </Suspense>
+        )}
+        {open && publicCity && section === 'cargo' && (
+          <CargoExchange
+            state={gameplay?.cargo}
+            tick={gameplay?.tick ?? 0}
+            busy={
+              !!player?.passengerId ||
+              !!gameplay?.practice ||
+              !!(gameplay?.circuit?.race && isCircuitActive(gameplay.circuit.race.phase))
+            }
+            onDrive={onClose}
+          />
+        )}
         {open && publicCity && section === 'circuit' && (
           <CityCircuit
             state={gameplay?.circuit}
-            busy={!!player?.passengerId || !!gameplay?.practice}
+            busy={!!player?.passengerId || !!gameplay?.practice || !!gameplay?.cargo?.manifest}
             onDrive={onClose}
           />
         )}

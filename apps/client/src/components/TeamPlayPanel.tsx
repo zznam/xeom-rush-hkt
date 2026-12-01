@@ -1,4 +1,5 @@
 import { EMOTES, LANDMARKS, type RoomState } from '@xeom-rush/shared';
+import { SupplyBoard } from './SupplyBoard';
 import { network } from '../game/network';
 import { useGameDialog } from './useGameDialog';
 export function TeamPlayPanel({ room, playerId, onClose }: { room: RoomState; playerId: string; onClose: () => void }) {
@@ -37,6 +38,7 @@ export function TeamPlayPanel({ room, playerId, onClose }: { room: RoomState; pl
             </ul>
           </section>
         )}
+        {play?.kind === 'co-op' && me && <SupplyBoard room={room} id={me.id} onDrive={onClose} />}
         {play?.kind === 'relay' &&
           play.teams.map((team) => (
             <section key={team.id} className='relay-team'>

@@ -75,6 +75,7 @@ export const HUD: React.FC<HUDProps> = ({
       size={isCompact ? 110 : 150}
       className='hud-minimap'
       race={gameplay?.circuit?.race}
+      cargo={gameplay?.cargo?.manifest}
       navigation={gameplay?.navigation ?? null}
     />
   );

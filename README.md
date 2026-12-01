@@ -2,6 +2,8 @@
 
 A cheerful Saigon motorbike taxi game with an authoritative multiplayer server. The toon release adds illustrated characters, pickup and delivery feedback, accessible controls, reconnect recovery, and Deno KV persistence.
 
+The [city activities guide](docs/city-activities.md) covers 62 additions for cargo hauling, private supply teams, driving replays and fleet management.
+
 The [advanced driver guide](docs/advanced-driver-tools.md) covers 59 features across multi-stop routes, career contracts, shift coaching, and server-timed city circuits.
 
 The [driver tools and E2E guide](docs/driver-tools-and-e2e.md) covers ten additions for controls, passenger selection, shift goals, and local history. Run `bun run test:e2e:all` to build the test services and exercise all five browser suites.

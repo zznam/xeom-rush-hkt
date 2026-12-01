@@ -80,7 +80,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 
 // Instantiate authoritative world state
 const contentRelease = process.env.CONTENT_RELEASE !== 'false';
-let world = new GameWorld({ circuits: contentRelease, enhanced: contentRelease });
+let world = new GameWorld({ cargo: contentRelease, circuits: contentRelease, enhanced: contentRelease });
 let botManager = new BotManager(world, world.getPhysics());
 
 // HTTP JSON Endpoints for Judges/Dashboard
@@ -241,7 +241,12 @@ const runtime = new CityRuntime({
   world: () => world,
   bots: () => botManager,
   reset(config) {
-    world = new GameWorld({ circuits: contentRelease, enhanced: contentRelease, rules: config.rules });
+    world = new GameWorld({
+      cargo: contentRelease,
+      circuits: contentRelease,
+      enhanced: contentRelease,
+      rules: config.rules,
+    });
     botManager = new BotManager(world, world.getPhysics());
     botManager.configure(config.bots);
   },
@@ -554,6 +559,10 @@ wss.on('connection', (ws: WebSocket, request, managedGuest?: { guestId: string; 
           ws.send(
             `control:${JSON.stringify({ version: 1, kind: 'notice', data: 'Hãy hoàn tất chuyến hiện tại trước khi vào đường đua.' })}`,
           );
+        }
+        if (command.action.startsWith('cargo-')) {
+          const problem = world.cargoCommand(playerId, command.action, command.target, command.value);
+          if (problem) ws.send(`control:${JSON.stringify({ version: 1, kind: 'notice', data: problem })}`);
         }
         if (command.action === 'circuit-leave') world.leaveCircuit(playerId);
         if (command.action === 'practice') world.beginPractice(playerId);

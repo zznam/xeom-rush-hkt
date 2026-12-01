@@ -275,3 +275,55 @@ for (const layout of [
     await partner.close();
   });
 }
+
+test('co-op volunteers transfer a crate, share credit at the post and keep supply points separate on the results screen', async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(75_000);
+  const base = 'http://localhost:3027';
+  const guest = (await (await request.post(base + '/api/guest', { data: {} })).json()).guest;
+  const invite = (await (await request.post(base + '/api/rooms', { data: { guest } })).json()).invite;
+  const endpoint = base + '/api/rooms/' + invite;
+  const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+  try {
+    const pages = await Promise.all(contexts.map((ctx) => ctx.newPage()));
+    const ids: string[] = [];
+    for (const [i, page] of pages.entries()) {
+      await page.goto('/?room=' + encodeURIComponent(endpoint));
+      await page.getByLabel('Biệt danh trong phòng').fill(i ? 'VolunteerB' : 'VolunteerA');
+      await page.getByRole('button', { name: 'Tham gia phòng mời' }).click();
+      await expect(page.getByRole('dialog', { name: 'Phòng riêng' })).toBeVisible();
+      ids.push((await page.evaluate(() => localStorage.getItem('xeom:guest:localhost:3027')))!.split('.')[0]);
+    }
+    const [a, b] = pages;
+    await a.getByLabel('Chế độ vòng').selectOption('co-op');
+    await a.getByRole('button', { name: 'Bắt đầu vòng', exact: true }).click();
+    for (const page of pages) await page.getByRole('button', { name: 'Đồng đội và biểu cảm' }).click();
+    await expect(b.getByRole('button', { name: 'Mở đội tiếp tế' })).toHaveCount(0);
+    await a.getByRole('button', { name: 'Mở đội tiếp tế' }).click();
+    for (const page of pages) {
+      await page.getByRole('button', { name: 'Tham gia tiếp tế' }).click();
+      await page.getByText('Kho và bàn giao', { exact: true }).click();
+    }
+    const position = async (i: number, x: number, y: number) => {
+      const result = await request.post(endpoint + '/test', { data: { action: 'position', profileId: ids[i], x, y } });
+      expect(result.ok()).toBe(true);
+    };
+    await position(0, 1250, 1350);
+    await position(1, 1285, 1350);
+    await a.getByRole('button', { name: 'Nhận Suất ăn', exact: true }).click();
+    await a.getByRole('button', { name: 'Bàn giao cho VolunteerB' }).click();
+    await expect(b.getByText('Đang chở Suất ăn.', { exact: false })).toBeVisible();
+    await position(1, 2450, 950);
+    await b.locator('summary').filter({ hasText: 'Nhà thờ Đức Bà' }).click();
+    await b.getByRole('button', { name: 'Giao kiện tại Nhà thờ Đức Bà' }).click();
+    await expect(b.getByText('Suất ăn · VolunteerB', { exact: true })).toBeVisible();
+    await request.post(endpoint + '/test', { data: { action: 'finish' } });
+    const results = a.getByRole('dialog', { name: 'Phòng riêng' });
+    await expect(results.getByText('VolunteerA · 0 kiện giao · 1 hỗ trợ · 25 điểm')).toBeVisible();
+    await expect(results.getByText('VolunteerB · 1 kiện giao · 0 hỗ trợ · 120 điểm')).toBeVisible();
+  } finally {
+    await Promise.all(contexts.map((ctx) => ctx.close()));
+  }
+});

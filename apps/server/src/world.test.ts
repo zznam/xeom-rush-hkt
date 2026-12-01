@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CARGO_DEPOTS,
   COLLISION_RADIUS,
   SeededRandom,
   EPassengerTier,
@@ -22,9 +23,12 @@ describe('GameWorld realism update', () => {
     }
   });
 
-  it('applies a red-light penalty once when crossing a red stop line', () => {
-    const world = new GameWorld();
-    world.addPlayer('player-red', 'Red Runner');
+  it('applies a red-light penalty when crossing a red stop line without damaging freight', () => {
+    const world = new GameWorld({ cargo: true });
+    world.addPlayer('player-red', 'Red Runner', CARGO_DEPOTS[0].x, CARGO_DEPOTS[0].y);
+    expect(world.cargoCommand('player-red', 'cargo-book', 'rack', '0:2')).toBe('');
+    world.tick(0.05);
+    expect(world.getGameplayState('player-red')?.cargo?.manifest?.items[0].phase).toBe('loaded');
     const player = world.getPlayer('player-red')!;
 
     let redLight = world
@@ -53,6 +57,7 @@ describe('GameWorld realism update', () => {
     world.tick(0.5);
 
     expect(player.score).toBe(8000);
+    expect(world.getGameplayState('player-red')?.cargo?.manifest?.items[0].damage).toBe(0);
     expect(player.lastViolation).toEqual({
       type: 'red-light',
       amount: 2000,
