@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import {
   LANDMARKS,
   circuitGate,
+  isCircuitActive,
   type CircuitRace,
   DISTRICTS,
   type GameplayState,
@@ -76,7 +77,7 @@ export const Minimap: React.FC<MinimapProps> = ({
       ctx.stroke();
     }
 
-    if (race && race.phase !== 'finished' && race.phase !== 'eliminated') {
+    if (race && isCircuitActive(race.phase)) {
       ctx.strokeStyle = '#76efca';
       ctx.lineWidth = 2;
       ctx.beginPath();

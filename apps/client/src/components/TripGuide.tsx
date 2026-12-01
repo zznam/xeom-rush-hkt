@@ -2,7 +2,14 @@ import { CircuitGuide } from './CityCircuit';
 import { useGameDialog } from './useGameDialog';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { JOB_LABELS, PERSONAS, type GameplayState, type PassengerState, type PlayerState } from '@xeom-rush/shared';
+import {
+  isCircuitActive,
+  JOB_LABELS,
+  PERSONAS,
+  type GameplayState,
+  type PassengerState,
+  type PlayerState,
+} from '@xeom-rush/shared';
 import { network } from '../game/network';
 import { inputHandler } from '../game/input';
 import './PickupFilters.css';
@@ -24,7 +31,7 @@ export function TripGuide({
   const [sort, setSort] = useState('distance');
   const dialogRef = useGameDialog(choosing, () => setChoosing(false));
   const race = state?.circuit?.race;
-  if (state && race && race.phase !== 'eliminated' && race.phase !== 'finished')
+  if (state && race && isCircuitActive(race.phase))
     return <CircuitGuide race={race} tick={state.tick} player={player} />;
   if (state?.teamNavigation)
     return (
@@ -67,7 +74,12 @@ export function TripGuide({
     <div className='trip-guide'>
       {race && (
         <p className='circuit-finish' role='status'>
-          {race.phase === 'finished' ? '🏁 Đã về đích' : 'Đã hết giờ'} · xem kết quả ở Hồ sơ → Điều hành → Đường đua.{' '}
+          {race.phase === 'finished'
+            ? '🏁 Đã về đích'
+            : race.phase === 'interrupted'
+              ? 'Lượt đua đã dừng do thay đổi luật lái xe'
+              : 'Đã hết giờ'}{' '}
+          · xem kết quả ở Hồ sơ → Điều hành → Đường đua.{' '}
           <button onClick={() => network.command('circuit-leave')}>Ẩn kết quả</button>
         </p>
       )}

@@ -4,6 +4,8 @@ import {
   GRID_RADIUS,
   SERVICE_TICKS,
   circuitGate,
+  isCircuitActive,
+  type GameRules,
   circuitScore,
   dailyCircuit,
   type CircuitFormat,
@@ -24,19 +26,30 @@ interface Board {
   bestSectors: number[];
 }
 
+// Fares, passenger spawning and cash penalties do not change circuit movement or timing.
+function drivingConditions(rules: GameRules) {
+  return [
+    rules.speed,
+    rules.driverCollisions,
+    rules.greenSeconds,
+    rules.yellowSeconds,
+    rules.pedestriansPerCrosswalk,
+  ].join('/');
+}
+
 export class CircuitMeet {
   private entries = new Map<string, Entry>();
   private boards = new Map<string, Board>();
 
-  start(id: string, owner: string, day: string, format: string, reverse: boolean, speed: number) {
+  start(id: string, owner: string, day: string, format: string, reverse: boolean, rules: GameRules) {
     if (!Object.hasOwn(CIRCUIT_FORMATS, format) || this.isActive(id)) return false;
-    const key = [day, format, reverse, speed].join('/');
+    const key = [day, format, reverse, drivingConditions(rules)].join('/');
     const leader = this.boards.get(key)?.standings[0];
     this.entries.set(id, {
       owner,
       key,
       race: {
-        course: dailyCircuit(day, format as CircuitFormat, reverse, speed),
+        course: dailyCircuit(day, format as CircuitFormat, reverse, rules.speed),
         phase: 'staging',
         gridTick: 0,
         startTick: 0,
@@ -56,7 +69,14 @@ export class CircuitMeet {
   }
   isActive(id: string) {
     const race = this.entries.get(id)?.race;
-    return !!race && race.phase !== 'finished' && race.phase !== 'eliminated';
+    return !!race && isCircuitActive(race.phase);
+  }
+
+  updateRules(previous: GameRules, next: GameRules) {
+    if (drivingConditions(previous) === drivingConditions(next)) return;
+    for (const { race } of this.entries.values()) {
+      if (isCircuitActive(race.phase)) race.phase = 'interrupted';
+    }
   }
 
   violation(id: string) {

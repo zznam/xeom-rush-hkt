@@ -6,6 +6,7 @@ import {
   TICK_RATE,
   VIOLATION_TICKS,
   circuitGate,
+  isCircuitActive,
   type CircuitFormat,
   type CircuitRace,
   type CircuitState,
@@ -81,7 +82,7 @@ export function CityCircuit({ state, busy, onDrive }: { state?: CircuitState; bu
   const [reverse, setReverse] = useState(false);
   if (!state) return <p>Đường đua mở trong thành phố có hỗ trợ tính giờ.</p>;
   const race = state.race;
-  const active = race && race.phase !== 'finished' && race.phase !== 'eliminated';
+  const active = race && isCircuitActive(race.phase);
   return (
     <section aria-label='Đường đua thành phố'>
       <h3>Đường đua ngày {state.day}</h3>
@@ -103,7 +104,13 @@ export function CityCircuit({ state, busy, onDrive }: { state?: CircuitState; bu
         <>
           {race && (
             <section className='circuit-results' aria-label='Kết quả đường đua'>
-              <h4>{race.phase === 'finished' ? 'Đã về đích' : 'Hết giờ ở chặng ' + (race.splits.length + 1)}</h4>
+              <h4>
+                {race.phase === 'finished'
+                  ? 'Đã về đích'
+                  : race.phase === 'interrupted'
+                    ? 'Luật lái xe đã thay đổi. Hãy bắt đầu lượt mới.'
+                    : 'Hết giờ ở chặng ' + (race.splits.length + 1)}
+              </h4>
               {race.phase === 'finished' && (
                 <p>
                   {CIRCUIT_FORMATS[race.course.format]} · {race.course.day} ·{' '}

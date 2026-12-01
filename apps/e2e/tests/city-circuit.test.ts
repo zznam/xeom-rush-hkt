@@ -8,22 +8,32 @@ test('a driver enters the daily circuit, clears four server checkpoints and sees
   test.setTimeout(60_000);
   await page.addInitScript(() => localStorage.setItem('xeom:tutorial', 'done'));
   await page.goto('/');
-  await page.locator('#username').fill('CircuitRider');
+  const username = `Circuit${test.info().repeatEachIndex}r${test.info().retry}`;
+  await page.locator('#username').fill(username);
   await page.locator('button[type="submit"]').click();
   await expect(page.locator('.hud-summary')).toBeVisible();
   const port = process.env.E2E_SERVER_PORT || '3003';
   const guest = await page.evaluate((host) => localStorage.getItem(`xeom:guest:${host}`), `localhost:${port}`);
-  const fixture = async (action: string, p?: Vector2D) => {
-    const response = await request.post(`http://localhost:${port}/api/test/gameplay`, {
+  const post = (action: string, p?: Vector2D) =>
+    request.post(`http://localhost:${port}/api/test/gameplay`, {
       data: { guest, action, ...p },
     });
+  const fixture = async (action: string, p?: Vector2D) => {
+    const response = await post(action, p);
     expect(response.ok()).toBe(true);
     return (await response.json()).gameplay as { circuit: { race: CircuitRace | null }; trip: TripMetadata | null };
   };
-  // Finish any fare collected on spawning, then seed offers away from the grid.
+  // A world tick can auto-pick up a fare between requests. Retry the actual setup operation.
+  let seeded = false;
   for (let i = 0; i < 15; i++) {
+    const response = await post('offers');
+    if (response.ok()) {
+      seeded = true;
+      break;
+    }
+    expect(response.status()).toBe(409);
     const trip = (await fixture('state')).trip;
-    if (!trip) break;
+    if (!trip) continue;
     await fixture('position', trip.stops[trip.stopIndex]);
     await expect
       .poll(async () => {
@@ -32,7 +42,7 @@ test('a driver enters the daily circuit, clears four server checkpoints and sees
       })
       .toBe(true);
   }
-  await fixture('offers');
+  expect(seeded).toBe(true);
   const openCircuit = async () => {
     await page.getByRole('button', { name: 'Hồ sơ', exact: true }).click();
     await page.getByRole('button', { name: 'Điều hành', exact: true }).click();
@@ -52,7 +62,7 @@ test('a driver enters the daily circuit, clears four server checkpoints and sees
   await openCircuit();
   const results = page.getByRole('region', { name: 'Kết quả đường đua' });
   await expect(results.getByText('Đã về đích')).toBeVisible();
-  await expect(results.getByText(/CircuitRider/)).toBeVisible();
+  await expect(results.getByText(username, { exact: false })).toBeVisible();
   await results.getByText('Thời gian từng chặng').click();
   await expect(results.getByText(/^Chặng 4 ·/)).toBeVisible();
 });

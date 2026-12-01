@@ -51,11 +51,11 @@ function getStreakMultiplier(streak: number): number {
 }
 
 export class GameWorld {
-  private circuits = new CircuitMeet();
+  private readonly circuits = new CircuitMeet();
   public enterCircuit(id: string, owner: string, format: string, reverse: boolean) {
     const player = this.players.get(id);
     if (!this.options.circuits || !player || player.passengerId || this.practice.has(id)) return false;
-    return this.circuits.start(id, owner, this.periods.daily.slice(2), format, reverse, this.rules.speed);
+    return this.circuits.start(id, owner, this.periods.daily.slice(2), format, reverse, this.rules);
   }
   public leaveCircuit(id: string) {
     this.circuits.leave(id);
@@ -209,7 +209,7 @@ export class GameWorld {
   }
 
   public setRules(rules: GameRules): void {
-    if (JSON.stringify(rules) !== JSON.stringify(this.rules)) this.circuits = new CircuitMeet();
+    this.circuits.updateRules(this.rules, rules);
     const oldInterval = this.rules.rushIntervalSeconds;
     this.rules = structuredClone(rules);
     this.cityFeatures.setRules(this.rules);

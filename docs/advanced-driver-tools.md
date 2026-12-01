@@ -79,4 +79,4 @@ Reports use up to thirty shifts saved in the notebook. The report shows the samp
 13. Compete for one of ten city standings, with one best score per driver in each classification.
 14. Compare a finish with the ideal time assembled from the city's fastest individual sectors.
 
-Finish any active fare or tutorial before entering. Pickups resume when the race ends or the driver withdraws. The city server keeps classifications in memory. Restarting the city or changing its driving rules clears them.
+Finish any active fare or tutorial before entering. Pickups resume when the race ends or the driver withdraws. The city server keeps classifications in memory. The server retains up to 32 classifications until it restarts. Changing speed, vehicle collisions, pedestrian density or traffic-light timing interrupts active races and starts a separate classification. Restoring the original settings reopens its retained standings. Fare and passenger updates leave races running.

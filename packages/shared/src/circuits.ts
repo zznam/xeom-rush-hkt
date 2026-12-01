@@ -53,7 +53,7 @@ export interface CircuitStanding {
 }
 export interface CircuitRace {
   course: CircuitCourse;
-  phase: 'staging' | 'countdown' | 'racing' | 'finished' | 'eliminated';
+  phase: 'staging' | 'countdown' | 'racing' | 'finished' | 'eliminated' | 'interrupted';
   gridTick: number;
   startTick: number;
   splits: number[];
@@ -68,6 +68,10 @@ export interface CircuitState {
   race: CircuitRace | null;
   leaders: CircuitStanding[];
   bestSectors: number[];
+}
+
+export function isCircuitActive(phase: CircuitRace['phase']) {
+  return phase === 'staging' || phase === 'countdown' || phase === 'racing';
 }
 
 export function circuitGate(race: CircuitRace) {

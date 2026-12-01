@@ -1,6 +1,7 @@
 import {
   COSMETICS,
   circuitGate,
+  isCircuitActive,
   GRID_RADIUS,
   cityAtTick,
   jobIndex,
@@ -553,7 +554,7 @@ export class GameRenderer {
   private drawNavigation(ctx: CanvasRenderingContext2D): void {
     const nav = this.gameplay?.navigation;
     const race = this.gameplay?.circuit?.race;
-    const circuit = race && race.phase !== 'finished' && race.phase !== 'eliminated' ? race : null;
+    const circuit = race && isCircuitActive(race.phase) ? race : null;
     if (!nav && !circuit) return;
     ctx.save();
     ctx.strokeStyle = '#ffcb68';
