@@ -74,6 +74,7 @@ export const HUD: React.FC<HUDProps> = ({
       carriedPassengerId={localPlayer.passengerId}
       size={isCompact ? 110 : 150}
       className='hud-minimap'
+      race={gameplay?.circuit?.race}
       navigation={gameplay?.navigation ?? null}
     />
   );

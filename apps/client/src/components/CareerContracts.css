@@ -1,0 +1,22 @@
+.career-contracts fieldset {
+  min-width: 0;
+  border: 1px solid #7d9489;
+  border-radius: 8px;
+  padding: 12px;
+}
+.career-contracts label {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.career-contracts select,
+.career-contracts progress {
+  width: 100%;
+  max-width: 100%;
+}
+.career-contracts button {
+  margin: 3px 5px 3px 0;
+}
+.career-contracts details {
+  margin-block: 10px;
+}

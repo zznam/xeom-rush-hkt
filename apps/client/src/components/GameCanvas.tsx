@@ -5,6 +5,7 @@ import { roomApiBase } from '../game/rooms';
 import type { RoomState } from '@xeom-rush/shared';
 import { SettingsPanel } from './SettingsPanel';
 import { useGameDialog } from './useGameDialog';
+import { ShiftOperations } from './ShiftOperations';
 import { DriverPanel } from './DriverPanel';
 import { ShiftResult } from './ShiftNotebook';
 import { shiftMetrics, type ShiftRecord, type ShiftMode } from '../game/shift-notebook';
@@ -53,6 +54,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
   );
   const careerCommand = useCallback((action: string, target?: string) => network.command(action, target), []);
   const [showSettings, setShowSettings] = useState(false);
+  const [showOperations, setShowOperations] = useState(false);
   const [showDriver, setShowDriver] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -105,6 +107,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
       ),
     });
   }, []);
+  const [citySpeed, setCitySpeed] = useState(MOTORBIKE_SPEED);
   const [cityNotice, setCityNotice] = useState<string | null>(null);
   const pausedRef = useRef(false);
   const resultsRef = useGameDialog(showResults, () => {
@@ -241,6 +244,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
       setDeliveries(status.deliveries);
       if (status.mode) setPlayMode(status.mode);
       pausedRef.current = !!status.paused;
+      setCitySpeed(status.speed ?? MOTORBIKE_SPEED);
       prediction.configure(status.speed, status.paused, status.revision);
       setCityNotice(
         status.countdownSeconds != null
@@ -408,6 +412,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
           setShowSettings(false);
           setShowDriver(false);
           setShowTeam(false);
+          setShowOperations(false);
           setDeliveries(end.result.deliveriesCount);
           setPlayMode(end.result.mode);
           setLocalPlayer((player) => (player ? { ...player, score: end.result!.score } : player));
@@ -590,8 +595,23 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ username, serverUrl, cit
       {showSettings && (
         <SettingsPanel preferences={preferences} onChange={setPreferences} onClose={() => setShowSettings(false)} />
       )}
+      {!showResults && (
+        <ShiftOperations
+          open={showOperations}
+          onClose={() => setShowOperations(false)}
+          player={localPlayer}
+          gameplay={gameplay}
+          publicCity={!room}
+          speed={citySpeed}
+          visited={career?.summary.visited}
+        />
+      )}
       {showDriver && (
         <DriverPanel
+          onOperations={() => {
+            setShowDriver(false);
+            setShowOperations(true);
+          }}
           onCommand={careerCommand}
           career={career}
           summary={summary}

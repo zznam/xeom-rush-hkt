@@ -1,0 +1,70 @@
+.shift-analysis {
+  margin: 16px 0;
+  padding: 10px 12px;
+  border: 1px solid #76918b;
+  border-radius: 10px;
+  background: #f5faf4;
+  color: #213f38;
+}
+.shift-analysis summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.shift-analysis details {
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid #bccbc2;
+}
+.shift-analysis dl {
+  margin: 8px 0;
+}
+.shift-analysis p,
+.shift-analysis li,
+.shift-analysis dl {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.shift-analysis ul {
+  padding-inline-start: 20px;
+}
+.analysis-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  padding: 3px 0;
+}
+.analysis-row dd {
+  margin: 0;
+  font-weight: 700;
+}
+.analysis-inputs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 8px;
+  margin-block: 12px;
+}
+.shift-analysis label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13px;
+}
+.shift-analysis select,
+.shift-analysis input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  color: #213f38;
+  background: white;
+}
+.shift-analysis .analysis-references {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}

@@ -13,6 +13,8 @@ import {
   type ShiftRecord,
 } from '../game/shift-notebook';
 import './ShiftNotebook.css';
+import { ShiftAnalysis } from './ShiftAnalysis';
+import { settleCareerShift } from '../game/career-contracts';
 
 type Metrics = Pick<ShiftRecord, GoalMetric>;
 
@@ -107,6 +109,7 @@ export function ShiftNotebook({ metrics }: { metrics: Metrics }) {
         Lưu tối đa {SHIFT_LIMIT} ca đã kết thúc trên trình duyệt này. Đây là sổ cá nhân; ca chơi thử và phòng bạn bè
         được ghi riêng.
       </p>
+      <ShiftAnalysis shifts={shifts} goal={goal} />
       {!shifts.length ? (
         <p>Chưa có ca đã lưu. Chọn Kết thúc để ghi ca đầu tiên.</p>
       ) : (
@@ -163,6 +166,7 @@ export function ShiftResult({ record }: { record: ShiftRecord }) {
   const [saved, setSaved] = useState<boolean | null>(null);
   useEffect(() => {
     setSaved(saveShift(record));
+    void settleCareerShift(record);
   }, [record]);
   return (
     <section className='shift-result' aria-label='Thành tích cá nhân'>

@@ -33,6 +33,7 @@ import {
   type PedestrianState,
   type ViolationType,
 } from '@xeom-rush/shared';
+import { CircuitMeet } from './circuit-meet';
 import { SpatialGrid } from './spatial-grid';
 import { PhysicsEngine } from './physics';
 import { PassengerSpawner } from './passenger-spawner';
@@ -50,6 +51,16 @@ function getStreakMultiplier(streak: number): number {
 }
 
 export class GameWorld {
+  private circuits = new CircuitMeet();
+  public enterCircuit(id: string, owner: string, format: string, reverse: boolean) {
+    const player = this.players.get(id);
+    if (!this.options.circuits || !player || player.passengerId || this.practice.has(id)) return false;
+    return this.circuits.start(id, owner, this.periods.daily.slice(2), format, reverse, this.rules.speed);
+  }
+  public leaveCircuit(id: string) {
+    this.circuits.leave(id);
+  }
+
   private life: CityLifeState = cityAtTick(0);
   private closureId = '';
   private closureAllowed = false;
@@ -78,6 +89,7 @@ export class GameWorld {
     const p = this.players.get(id);
     if (
       !this.options.enhanced ||
+      this.circuits.isActive(id) ||
       !p ||
       p.passengerId ||
       this.practice.has(id) ||
@@ -170,8 +182,15 @@ export class GameWorld {
     new Map();
 
   constructor(
-    private options: { enhanced?: boolean; now?: () => number; initialTick?: number; rules?: GameRules } = {},
+    private options: {
+      circuits?: boolean;
+      enhanced?: boolean;
+      now?: () => number;
+      initialTick?: number;
+      rules?: GameRules;
+    } = {},
   ) {
+    this.periods = progressionPeriods(options.now?.() ?? Date.now());
     this.rules = structuredClone(options.rules ?? STANDARD_RULES);
     this.tickCount = Math.max(0, Math.floor(options.initialTick ?? 0));
     this.nextRushHourTick = this.tickCount + this.rules.rushIntervalSeconds * 20;
@@ -190,6 +209,7 @@ export class GameWorld {
   }
 
   public setRules(rules: GameRules): void {
+    if (JSON.stringify(rules) !== JSON.stringify(this.rules)) this.circuits = new CircuitMeet();
     const oldInterval = this.rules.rushIntervalSeconds;
     this.rules = structuredClone(rules);
     this.cityFeatures.setRules(this.rules);
@@ -245,6 +265,7 @@ export class GameWorld {
   }
 
   public removePlayer(id: string): void {
+    this.circuits.leave(id);
     const player = this.players.get(id);
     if (player) {
       // If player carried a passenger, release the passenger
@@ -478,6 +499,7 @@ export class GameWorld {
     return {
       version: 1,
       movement: { seq: p.lastProcessedSeq, ...(this.movement.get(id) ?? { dx: 0, dy: 0, angle: p.angle }) },
+      ...(this.options.circuits ? { circuit: this.circuits.view(id, this.periods.daily.slice(2)) } : {}),
       practice: this.practice.has(id),
       practiceCompleted: this.practiceCompleted.has(id),
       reservations: Object.fromEntries(this.reservations),
@@ -725,7 +747,11 @@ export class GameWorld {
     }
 
     // Resolve fares only after every collision and violation for this tick.
-    for (const player of this.players.values()) if (player.connected) this.checkPlayerInteractions(player);
+    for (const player of this.players.values()) {
+      if (!player.connected) continue;
+      if (this.circuits.isActive(player.id)) this.circuits.advance(player.id, player.username, player, this.tickCount);
+      else this.checkPlayerInteractions(player);
+    }
 
     // 2. Refresh spatial grid positions for passengers
     const passMap = this.passengers.getPassengerMap();
@@ -941,6 +967,7 @@ export class GameWorld {
       const job = this.jobs.get(player.passengerId);
       if (job && type !== 'red-light') job.damage = Math.min(1, job.damage + 0.25);
     }
+    this.circuits.violation(player.id);
     player.lastViolation = {
       type,
       amount,

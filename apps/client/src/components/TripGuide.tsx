@@ -1,3 +1,4 @@
+import { CircuitGuide } from './CityCircuit';
 import { useGameDialog } from './useGameDialog';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -22,6 +23,9 @@ export function TripGuide({
   const [tierFilter, setTierFilter] = useState('all');
   const [sort, setSort] = useState('distance');
   const dialogRef = useGameDialog(choosing, () => setChoosing(false));
+  const race = state?.circuit?.race;
+  if (state && race && race.phase !== 'eliminated' && race.phase !== 'finished')
+    return <CircuitGuide race={race} tick={state.tick} player={player} />;
   if (state?.teamNavigation)
     return (
       <div className='trip-guide'>
@@ -61,6 +65,12 @@ export function TripGuide({
   const filtered = jobFilter !== 'all' || tierFilter !== 'all';
   return (
     <div className='trip-guide'>
+      {race && (
+        <p className='circuit-finish' role='status'>
+          {race.phase === 'finished' ? '🏁 Đã về đích' : 'Đã hết giờ'} · xem kết quả ở Hồ sơ → Điều hành → Đường đua.{' '}
+          <button onClick={() => network.command('circuit-leave')}>Ẩn kết quả</button>
+        </p>
+      )}
       <small className='hud-label'>
         {state?.practice ? 'TẬP LÁI RIÊNG CHO BẠN' : tutorialDone ? 'CHUYẾN XE HIỆN TẠI' : 'CHUYẾN ĐẦU TIÊN'}
       </small>

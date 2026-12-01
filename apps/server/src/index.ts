@@ -80,7 +80,7 @@ const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
 
 // Instantiate authoritative world state
 const contentRelease = process.env.CONTENT_RELEASE !== 'false';
-let world = new GameWorld({ enhanced: contentRelease });
+let world = new GameWorld({ circuits: contentRelease, enhanced: contentRelease });
 let botManager = new BotManager(world, world.getPhysics());
 
 // HTTP JSON Endpoints for Judges/Dashboard
@@ -241,7 +241,7 @@ const runtime = new CityRuntime({
   world: () => world,
   bots: () => botManager,
   reset(config) {
-    world = new GameWorld({ enhanced: contentRelease, rules: config.rules });
+    world = new GameWorld({ circuits: contentRelease, enhanced: contentRelease, rules: config.rules });
     botManager = new BotManager(world, world.getPhysics());
     botManager.configure(config.bots);
   },
@@ -542,6 +542,20 @@ wss.on('connection', (ws: WebSocket, request, managedGuest?: { guestId: string; 
         if (commandIds.has(command.id)) return;
         commandIds.add(command.id);
         if (commandIds.size > 128) commandIds.delete(commandIds.values().next().value!);
+        if (
+          command.action === 'circuit-enter' &&
+          !world.enterCircuit(
+            playerId,
+            sessions.get(token)?.profileId ?? playerId,
+            command.target ?? '',
+            command.value === 'reverse',
+          )
+        ) {
+          ws.send(
+            `control:${JSON.stringify({ version: 1, kind: 'notice', data: 'Hãy hoàn tất chuyến hiện tại trước khi vào đường đua.' })}`,
+          );
+        }
+        if (command.action === 'circuit-leave') world.leaveCircuit(playerId);
         if (command.action === 'practice') world.beginPractice(playerId);
         if (command.action === 'select-pickup') world.selectPickup(playerId, command.target);
         if (['profile', 'claim', 'equip'].includes(command.action)) {
