@@ -131,10 +131,14 @@ test('opening a dialog clears held steering and movement resumes only after a fr
   await page.keyboard.down('s');
   await expect.poll(async () => (await fixture({ action: 'state' })).player.y).toBeGreaterThan(620);
   await page.getByRole('button', { name: 'Tùy chỉnh', exact: true }).click();
+  // The server must finish braking while the original key is still held.
+  await expect.poll(async () => (await fixture({ action: 'state' })).gameplay.movement.dy).toBe(0);
   await page.keyboard.up('s');
-  await fixture({ action: 'position', x: 2050, y: 600 });
+  const stationary = await fixture({ action: 'position', x: 2050, y: 600 });
   await page.keyboard.down('s');
-  await page.waitForTimeout(300); // Several real server ticks prove held keys cannot steer through a dialog.
+  await expect
+    .poll(async () => (await fixture({ action: 'state' })).gameplay.tick)
+    .toBeGreaterThanOrEqual(stationary.gameplay.tick + 6);
   expect((await fixture({ action: 'state' })).player.y).toBe(600);
   await page.keyboard.press('Escape');
   await page.keyboard.up('s');
