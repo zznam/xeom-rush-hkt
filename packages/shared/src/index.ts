@@ -22,3 +22,5 @@ export * from './circuits';
 
 export * from './cargo';
 export * from './supply-run';
+export * from './territory';
+export * from './shuttle';

@@ -1,6 +1,8 @@
 import {
   ROOM_DURATION_MS,
   supplyLandmark,
+  TERRITORY_LANDMARKS,
+  TERRITORY_PULSE,
   ROOM_EMPTY_TTL_MS,
   ROOM_RECONNECT_MS,
   MAP_SIZE,
@@ -22,6 +24,7 @@ import {
 import { TickMetrics } from './tick-metrics';
 import { TeamPlay } from './team-play';
 import { SupplyOperation } from './supply-operation';
+import { TerritoryGame } from './territory-game';
 import { GameWorld } from './world';
 import { BotManager } from './bot-ai';
 export interface RoomTransport {
@@ -53,7 +56,8 @@ export class RoomOwner {
   private bots: BotManager;
   private teams: TeamPlay;
   private supply = new SupplyOperation();
-  private supplyRiders() {
+  private territory = new TerritoryGame();
+  private activityRiders() {
     return [...this.members.values()].map((p) => ({
       id: p.id,
       name: p.username,
@@ -113,7 +117,7 @@ export class RoomOwner {
       emptyExpiresAt: this.now() + ROOM_EMPTY_TTL_MS,
     };
     if (options.persisted) {
-      const { supply, ...savedState } = options.persisted.state;
+      const { supply, territory, ...savedState } = options.persisted.state;
       this.state = {
         ...savedState,
         ownerEpoch: this.state.ownerEpoch,
@@ -121,6 +125,7 @@ export class RoomOwner {
       };
       this.teams.state = options.persisted.state.teamPlay ?? null;
       this.supply = new SupplyOperation(supply);
+      this.territory = new TerritoryGame(territory && structuredClone(territory));
       for (const p of this.state.players) {
         this.members.set(p.id, this.member(p.id, p.username, p.team));
         this.world.addPlayer(p.playerId, p.username);
@@ -129,6 +134,7 @@ export class RoomOwner {
       for (const p of options.persisted.checkpoints) this.outbox.set(p.sessionId, p);
       if (this.state.status === 'running') {
         this.state.status = 'interrupted';
+        this.territory.interrupt();
         this.state.reason = 'Chủ phòng đã khởi động lại. Vòng chơi bị gián đoạn; thành tích đã ghi được giữ lại.';
         this.state.results = this.state.players.map((p) => {
           const c = options.persisted!.checkpoints.find((c) => c.profileId === p.id);
@@ -319,9 +325,19 @@ export class RoomOwner {
       return;
     }
     if (this.state.status === 'running') {
+      if (c.action.startsWith('territory-')) {
+        if (this.state.mode !== 'competitive') return;
+        const message = this.territory.command(c, p.id, p.id === this.state.hostId, this.activityRiders());
+        if (message) this.control(p, 'territory-notice', message);
+        else {
+          this.dirty = true;
+          this.broadcastState();
+        }
+        return;
+      }
       if (c.action.startsWith('supply-')) {
         if (this.state.mode !== 'co-op') return;
-        const message = this.supply.command(p.id, p.id === this.state.hostId, c, this.supplyRiders(), this.now());
+        const message = this.supply.command(p.id, p.id === this.state.hostId, c, this.activityRiders(), this.now());
         if (message) this.control(p, 'supply-notice', message);
         else {
           this.dirty = true;
@@ -396,6 +412,7 @@ export class RoomOwner {
     this.retained.clear();
     this.state.roundId = crypto.randomUUID();
     this.supply = new SupplyOperation();
+    this.territory = new TerritoryGame();
     this.state.status = 'running';
     this.state.results = [];
     this.state.reason = '';
@@ -408,6 +425,7 @@ export class RoomOwner {
     return true;
   }
   private finish(reason = 'Hết giờ! Cảm ơn những chuyến xe vui.') {
+    this.territory.end();
     this.state.results = [...this.members.values()]
       .map((p) => ({
         id: p.id,
@@ -454,6 +472,13 @@ export class RoomOwner {
       this.bots.tick();
       this.world.tick(0.05);
       this.teams.tick();
+      if (this.territory.state?.phase === 'playing' && this.world.getTick() % 4 === 0) {
+        const match = this.territory.state;
+        const elapsed = match.elapsed;
+        this.territory.sample(this.activityRiders(), this.now());
+        if (match.phase !== 'playing' || (match.elapsed !== elapsed && match.elapsed % TERRITORY_PULSE === 0))
+          this.dirty = true;
+      }
       this.state.remainingTicks = Math.max(0, Math.ceil((this.endsAt - this.now()) / 50));
       for (const p of this.members.values()) if (p.joined && p.socket) this.snapshot(p);
       if (this.world.getTick() % 20 === 0) this.broadcastState();
@@ -502,6 +527,12 @@ export class RoomOwner {
         gameplay.trip = null;
         gameplay.offers = [];
       }
+      const territorySite = this.territory.state?.phase === 'playing' && this.territory.state.riders[p.id]?.waypoint;
+      if (territorySite && gameplay && !gameplay.trip && rider) {
+        const landmark = TERRITORY_LANDMARKS[territorySite];
+        gameplay.teamNavigation = `Giữ địa bàn · ${landmark.name}`;
+        gameplay.navigation = this.teams.landmarkNavigation(p.id, rider, landmark, 'territory');
+      }
       if (gameplay && !relay && !gameplay.trip && this.supply.state?.status === 'running') {
         const id = this.supply.state.volunteers[p.id]?.waypoint;
         const site = id && supplyLandmark(id);
@@ -519,10 +550,11 @@ export class RoomOwner {
   }
   public view(): RoomState {
     if (this.state.status === 'running' && this.supply.state?.status === 'running')
-      this.supply.updateRoster(this.supplyRiders(), this.now());
+      this.supply.updateRoster(this.activityRiders(), this.now());
     return {
       ...this.state,
       ...(this.supply.state ? { supply: this.supply.state } : {}),
+      ...(this.territory.state ? { territory: this.territory.state } : {}),
       teamPlay:
         this.teams.state?.kind === 'relay'
           ? {

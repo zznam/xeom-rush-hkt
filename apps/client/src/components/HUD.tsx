@@ -9,7 +9,14 @@ import { Joystick } from './Joystick';
 import { inputHandler } from '../game/input';
 import { soundEngine } from '../game/sound-engine';
 
+export interface FieldWaypoint {
+  name: string;
+  x: number;
+  y: number;
+}
 interface HUDProps {
+  fieldWaypoint: FieldWaypoint | null;
+  clearField: () => void;
   room?: RoomState | null;
   preferences: GamePreferences;
   gameplay: GameplayState | null;
@@ -33,6 +40,8 @@ function getStreakMultiplier(streak: number): number {
 
 export const HUD: React.FC<HUDProps> = ({
   room,
+  fieldWaypoint,
+  clearField,
   preferences,
   gameplay,
   localPlayer,
@@ -76,6 +85,9 @@ export const HUD: React.FC<HUDProps> = ({
       className='hud-minimap'
       race={gameplay?.circuit?.race}
       cargo={gameplay?.cargo?.manifest}
+      shuttle={gameplay?.shuttle?.run}
+      fieldWaypoint={fieldWaypoint}
+      clearField={clearField}
       navigation={gameplay?.navigation ?? null}
     />
   );

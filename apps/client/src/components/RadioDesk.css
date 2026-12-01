@@ -1,0 +1,27 @@
+.radio-desk {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.radio-desk fieldset {
+  min-width: 0;
+  padding: 0.6rem;
+  margin: 0.6rem 0;
+  border: 1px solid #698377;
+  border-radius: 0.5rem;
+}
+.radio-desk button,
+.radio-desk select {
+  max-width: 100%;
+  white-space: normal;
+  margin-block: 0.15rem;
+}
+.radio-map {
+  display: block;
+  width: min(100%, 18rem);
+  height: auto;
+  border: 2px solid #38534a;
+  border-radius: 0.45rem;
+}
+.radio-legend {
+  font-size: 0.85em;
+}

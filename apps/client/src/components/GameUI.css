@@ -497,16 +497,6 @@
   }
 }
 
-@media (max-height: 540px) and (min-width: 600px) {
-  .hud-compact .hud-leaderboard {
-    top: 0;
-    right: 130px;
-    margin-top: 0;
-    width: min(230px, calc(100vw - 390px));
-    max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom));
-  }
-}
-
 .club-cover {
   position: absolute;
   inset: 0;
@@ -731,6 +721,62 @@
 .game-shell[data-handedness='left'] .honk-btn-mobile {
   right: auto;
   left: calc(var(--ui-left) + 8px);
+}
+/* Keep the map inboard and the short ranking button above the horn on either driving side. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .hud-compact {
+    --map-tools-width: 184px;
+    --steering-lane: calc(var(--joystick-size, 120px) + var(--joystick-offset, 8px) + 8px);
+  }
+  .hud-compact .hud-right {
+    width: var(--map-tools-width);
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hud-compact .leaderboard-toggle-btn {
+    width: 86px;
+  }
+  .hud-compact .hud-left {
+    width: min(280px, calc(100% - var(--ui-left) - var(--ui-right) - var(--map-tools-width) - 8px));
+  }
+  .game-shell[data-handedness='left'] .hud-compact .hud-right {
+    left: var(--ui-left);
+    right: auto;
+    flex-direction: row-reverse;
+  }
+  .game-shell[data-handedness='left'] .hud-compact .hud-left {
+    left: auto;
+    right: var(--ui-right);
+  }
+  .hud-compact .hud-leaderboard {
+    top: 0;
+    right: calc(100% + 8px);
+    margin: 0;
+    width: min(
+      230px,
+      calc(100vw - var(--ui-left) - var(--ui-right) - var(--map-tools-width) - var(--steering-lane) - 16px)
+    );
+    max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom));
+  }
+  .game-shell[data-handedness='left'] .hud-compact .hud-leaderboard {
+    right: auto;
+    left: calc(100% + 8px);
+  }
+}
+/* Short phones have no usable summary area above a full-size joystick during rush hour. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .hud-compact .hud-left {
+    left: calc(var(--ui-left) + var(--steering-lane));
+    bottom: var(--hud-bottom);
+    width: min(
+      280px,
+      calc(100% - var(--ui-left) - var(--ui-right) - var(--steering-lane) - var(--map-tools-width) - 8px)
+    );
+  }
+  .game-shell[data-handedness='left'] .hud-compact .hud-left {
+    right: calc(var(--ui-right) + var(--steering-lane));
+  }
 }
 .hud-summary,
 .club-panel,

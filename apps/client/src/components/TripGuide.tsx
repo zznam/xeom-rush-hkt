@@ -1,7 +1,7 @@
 import { CargoGuide } from './CargoExchange';
 import { CircuitGuide } from './CityCircuit';
 import { useGameDialog } from './useGameDialog';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   isCircuitActive,
@@ -14,6 +14,7 @@ import {
 import { network } from '../game/network';
 import { inputHandler } from '../game/input';
 import './PickupFilters.css';
+const ShuttleGuide = lazy(() => import('./ShuttleService').then((m) => ({ default: m.ShuttleGuide })));
 const TIERS = ['Thường', 'Công việc', 'VIP'];
 export function TripGuide({
   state,
@@ -31,6 +32,12 @@ export function TripGuide({
   const [tierFilter, setTierFilter] = useState('all');
   const [sort, setSort] = useState('distance');
   const dialogRef = useGameDialog(choosing, () => setChoosing(false));
+  if (state?.shuttle?.run)
+    return (
+      <Suspense fallback={null}>
+        <ShuttleGuide state={state.shuttle} tick={state.tick} player={player} />
+      </Suspense>
+    );
   if (state?.cargo?.manifest) return <CargoGuide state={state.cargo} tick={state.tick} player={player} />;
   const race = state?.circuit?.race;
   if (state && race && isCircuitActive(race.phase))
@@ -39,14 +46,20 @@ export function TripGuide({
     return (
       <div className='trip-guide'>
         <small className='hud-label'>
-          {state.navigation?.targetId.startsWith('supply-') ? 'ĐỘI TIẾP TẾ' : 'TIẾP SỨC HAI ĐỘI'}
+          {state.navigation?.targetId.startsWith('territory-')
+            ? 'GIỮ ĐỊA BÀN'
+            : state.navigation?.targetId.startsWith('supply-')
+              ? 'ĐỘI TIẾP TẾ'
+              : 'TIẾP SỨC HAI ĐỘI'}
         </small>
         <h3>📦 {state.teamNavigation}</h3>
         <p>
           {state.navigation
-            ? state.navigation.targetId.startsWith('supply-')
-              ? `${Math.ceil(state.navigation.distance)}m · Đến mốc rồi mở bảng Đồng đội để xử lý hàng.`
-              : `${Math.ceil(state.navigation.distance)}m · Lái theo GPS; trao gói khi hai người cách nhau dưới 70m.`
+            ? state.navigation.targetId.startsWith('territory-')
+              ? `${Math.ceil(state.navigation.distance)}m · Giữ vị trí trong vòng 85 m để tranh trạm.`
+              : state.navigation.targetId.startsWith('supply-')
+                ? `${Math.ceil(state.navigation.distance)}m · Đến mốc rồi mở bảng Đồng đội để xử lý hàng.`
+                : `${Math.ceil(state.navigation.distance)}m · Lái theo GPS; trao gói khi hai người cách nhau dưới 70m.`
             : 'Đợi kết quả vòng năm phút.'}
         </p>
       </div>

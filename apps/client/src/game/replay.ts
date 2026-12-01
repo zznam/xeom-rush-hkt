@@ -191,9 +191,29 @@ export function decodeReplay(raw: string): Replay | null {
 function keys(storage: Storage) {
   return Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key): key is string => key !== null);
 }
+// A peer may publish an edit after the deleting tab's key scan, before it sees the capture
+// disappear. Reconcile against the immutable capture once those storage changes arrive.
+function discardOrphanedEdits(storage: Storage, all: string[], onlyId?: string) {
+  const existingKeys = new Set(all);
+  for (const key of all) {
+    if (!key.startsWith(EDIT_PREFIX)) continue;
+    const separator = key.endsWith(':name') ? key.length - ':name'.length : key.indexOf(':mark:[', EDIT_PREFIX.length);
+    if (separator <= EDIT_PREFIX.length) continue;
+    const id = key.slice(EDIT_PREFIX.length, separator);
+    if (onlyId !== undefined && id !== onlyId) continue;
+    const captureKey = PREFIX + id;
+    if (existingKeys.has(captureKey) || storage.getItem(captureKey) !== null) continue;
+    try {
+      storage.removeItem(key);
+    } catch {
+      // Readable captures should remain available when the browser disallows storage writes.
+    }
+  }
+}
 export function listReplays(storage: Storage): Replay[] {
   const replays: Replay[] = [];
   const all = keys(storage);
+  discardOrphanedEdits(storage, all);
   for (const key of all) {
     if (!key.startsWith(PREFIX)) continue;
     let replay = decodeReplay(storage.getItem(key) ?? '');
@@ -231,7 +251,10 @@ export function applyReplayEdit(replay: Replay, change: ReplayEdit) {
 // An edit racing deletion cannot recreate a missing capture or clobber another tab's marker.
 export function editReplay(storage: Storage, id: string, change: ReplayEdit): boolean {
   const raw = storage.getItem(PREFIX + id);
-  if (raw === null) return false;
+  if (raw === null) {
+    discardOrphanedEdits(storage, keys(storage), id);
+    return false;
+  }
   const edits = EDIT_PREFIX + id + ':';
   const key =
     change.type === 'name'
@@ -262,7 +285,7 @@ export function editReplay(storage: Storage, id: string, change: ReplayEdit): bo
 }
 export function deleteReplay(storage: Storage, id: string) {
   storage.removeItem(PREFIX + id);
-  for (const key of keys(storage)) if (key.startsWith(EDIT_PREFIX + id + ':')) storage.removeItem(key);
+  discardOrphanedEdits(storage, keys(storage), id);
 }
 export const isReplayKey = (key: string | null) =>
   key === null || key.startsWith(PREFIX) || key.startsWith(EDIT_PREFIX);

@@ -194,7 +194,7 @@ export class TeamPlay {
     id: string,
     rider: Vector2D,
     landmark: Vector2D & { id: string },
-    activity: 'relay' | 'supply',
+    activity: 'relay' | 'supply' | 'territory',
   ) {
     const key = `${landmark.id}:${this.world.getCityLife().roadRevision}`,
       cached = this.routes.get(id);

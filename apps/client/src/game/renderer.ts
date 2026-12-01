@@ -2,6 +2,7 @@ import {
   COSMETICS,
   circuitGate,
   cargoTarget,
+  shuttleTarget,
   isCircuitActive,
   GRID_RADIUS,
   cityAtTick,
@@ -556,7 +557,8 @@ export class GameRenderer {
     const nav = this.gameplay?.navigation;
     const race = this.gameplay?.circuit?.race;
     const circuit = race && isCircuitActive(race.phase) ? race : null;
-    const depot = cargoTarget(this.gameplay?.cargo?.manifest);
+    const shuttle = shuttleTarget(this.gameplay?.shuttle?.run);
+    const depot = shuttle ?? cargoTarget(this.gameplay?.cargo?.manifest);
     if (!nav && !circuit && !depot) return;
     ctx.save();
     ctx.strokeStyle = '#ffcb68';
@@ -580,7 +582,11 @@ export class GameRenderer {
     ctx.font = 'bold 20px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#264e3d';
-    ctx.fillText(depot ? '📦' : circuit ? '⚑' : this.gameplay?.trip ? '🏁' : '🙋', target.x, target.y + 7);
+    ctx.fillText(
+      shuttle ? '🚏' : depot ? '📦' : circuit ? '⚑' : this.gameplay?.trip ? '🏁' : '🙋',
+      target.x,
+      target.y + 7,
+    );
     const dx = target.x - this.camera.x,
       dy = target.y - this.camera.y;
     const distance = Math.hypot(dx, dy);

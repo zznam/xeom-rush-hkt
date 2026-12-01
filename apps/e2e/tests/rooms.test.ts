@@ -327,3 +327,66 @@ test('co-op volunteers transfer a crate, share credit at the post and keep suppl
     await Promise.all(contexts.map((ctx) => ctx.close()));
   }
 });
+
+for (const adapter of ['ecs-compatible', 'cloudflare']) {
+  test(`${adapter}: two private drivers enlist, capture on the street and retain the territory team standings`, async ({
+    browser,
+    request,
+  }) => {
+    test.setTimeout(75_000);
+    const base = adapter === 'cloudflare' ? 'http://localhost:3028' : 'http://localhost:3027';
+    const { guest } = await (await request.post('http://localhost:3027/api/guest', { data: {} })).json();
+    const { invite } = await (await request.post(base + '/api/rooms', { data: { guest } })).json();
+    const endpoint = base + '/api/rooms/' + invite;
+    const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
+    try {
+      const pages = await Promise.all(contexts.map((c) => c.newPage()));
+      const ids: string[] = [];
+      for (const [i, page] of pages.entries()) {
+        await page.goto('/?room=' + encodeURIComponent(endpoint));
+        await page.getByLabel('Biệt danh trong phòng').fill(i ? 'TayLaiLam' : 'TayLaiCam');
+        await page.getByRole('button', { name: 'Tham gia phòng mời' }).click();
+        await expect(page.getByRole('dialog', { name: 'Phòng riêng' })).toBeVisible();
+        ids.push((await page.evaluate(() => localStorage.getItem('xeom:guest:localhost:3027')))!.split('.')[0]);
+      }
+      const [a, b] = pages;
+      await a.getByRole('button', { name: 'Bắt đầu vòng', exact: true }).click();
+      for (const page of pages) await page.getByRole('button', { name: 'Đồng đội và biểu cảm' }).click();
+      await expect(b.getByRole('button', { name: 'Mở giải giữ địa bàn' })).toHaveCount(0);
+      await a.getByRole('button', { name: 'Mở giải giữ địa bàn' }).click();
+      await a.getByRole('button', { name: 'Chọn Đội Cam' }).click();
+      await b.getByRole('button', { name: 'Chọn Đội Lam' }).click();
+      await a.getByRole('button', { name: 'Bắt đầu giữ địa bàn' }).click();
+      await expect(b.getByText('Bạn thuộc Đội Lam.', { exact: false })).toBeVisible();
+      expect(
+        (
+          await request.post(endpoint + '/test', { data: { action: 'position', profileId: ids[0], x: 850, y: 950 } })
+        ).ok(),
+      ).toBe(true);
+      const post = a.locator('summary').filter({ hasText: 'Chợ Tân Định · Đội Cam' });
+      await expect(post).toBeVisible({ timeout: 10_000 });
+      await post.click();
+      await a.getByRole('button', { name: 'Dựng khiên · 3 năng lượng' }).click();
+      await expect(a.getByText('Khiên còn', { exact: false })).toBeVisible();
+      if (adapter === 'cloudflare') {
+        expect((await request.post(endpoint + '/test', { data: { action: 'restart' } })).ok()).toBe(true);
+        await b.reload();
+        await b.getByRole('button', { name: 'Tham gia phòng mời' }).click();
+        const interrupted = b.getByRole('region', { name: 'Kết quả giữ địa bàn' });
+        await expect(interrupted.getByText('Giải giữ địa bàn gián đoạn')).toBeVisible();
+        await expect(interrupted.getByText(/TayLaiCam.*1 lần chiếm.*1 lần hỗ trợ/)).toBeVisible();
+        return;
+      }
+      await request.post(endpoint + '/test', { data: { action: 'finish' } });
+      const results = b
+        .getByRole('dialog', { name: 'Phòng riêng' })
+        .getByRole('region', { name: 'Kết quả giữ địa bàn' });
+      await expect(results.getByText('Đội Cam thắng địa bàn')).toBeVisible();
+      await expect(results.getByText(/TayLaiCam.*1 lần chiếm.*1 lần hỗ trợ/)).toBeVisible();
+      await a.getByRole('button', { name: 'Chơi lại vòng' }).click();
+      await expect.poll(async () => (await (await request.get(endpoint)).json()).state.territory).toBeUndefined();
+    } finally {
+      await Promise.all(contexts.map((c) => c.close()));
+    }
+  });
+}

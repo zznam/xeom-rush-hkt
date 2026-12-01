@@ -8,6 +8,7 @@ import {
   annotate,
   clipStats,
   decodeReplay,
+  editReplay,
   listReplays,
   replayCsv,
   sampleAt,
@@ -118,6 +119,26 @@ test('sample and library limits, independent saved keys, and corrupt recordings 
   for (let i = 0; i < MAX_REPLAYS + 2; i++) writeReplay(store, { ...valid, id: `ride-${i}`, startedAt: i });
   expect(listReplays(store).map((r) => r.id)).toEqual(['ride-7', 'ride-6', 'ride-5', 'ride-4', 'ride-3', 'ride-2']);
   expect(store.getItem('other-data')).toBe('keep');
+  // Deliver a stale tab's title and note after the deleting tab has finished scanning.
+  const orphan = 'xeom:replay-edit:v1:ride-0:';
+  const live = 'xeom:replay-edit:v1:ride-7:name';
+  store.setItem(live, 'Keep this name');
+  // Preserve metadata beside an extant capture even if this reader cannot decode its legacy ID.
+  const legacyId = 'ride:legacy_2026-01';
+  store.setItem('xeom:replay:v1:' + legacyId, JSON.stringify({ ...valid, id: legacyId }));
+  const legacyEdits = 'xeom:replay-edit:v1:' + legacyId + ':';
+  store.setItem(legacyEdits + 'name', 'Legacy title');
+  store.setItem(legacyEdits + 'mark:[0,"note","note:name"]', '1');
+  store.setItem(orphan + 'name', 'Late rename');
+  store.setItem(orphan + 'mark:[0,"note","late"]', '1');
+  expect(listReplays(store)[0].name).toBe('Keep this name');
+  expect([...map.keys()].filter((key) => key.startsWith(orphan))).toEqual([]);
+  store.setItem(orphan + 'name', 'Even later');
+  expect(editReplay(store, 'ride-0', { type: 'name', name: 'Still deleted' })).toBe(false);
+  expect(store.getItem(orphan + 'name')).toBeNull();
+  expect(store.getItem(live)).toBe('Keep this name');
+  expect(store.getItem(legacyEdits + 'name')).toBe('Legacy title');
+  expect(store.getItem(legacyEdits + 'mark:[0,"note","note:name"]')).toBe('1');
   const crowded = {
     ...valid,
     events: Array.from({ length: 250 }, () => ({ kind: 'note' as const, sample: 0, label: 'mốc' })),

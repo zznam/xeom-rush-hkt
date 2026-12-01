@@ -1,0 +1,19 @@
+.territory-board {
+  border-block: 1px solid #8da49b;
+  padding-block: 8px;
+  margin-block: 14px;
+}
+.territory-board details {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border-inline-start: 3px solid #3c7068;
+  background: #f6f5ed;
+  color: #21352e;
+}
+.territory-board summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.territory-board button {
+  margin-block: 3px;
+}

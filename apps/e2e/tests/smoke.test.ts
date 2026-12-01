@@ -134,11 +134,22 @@ for (const layout of [
   { name: 'phone', width: 390, height: 844, touch: true },
   { name: 'small phone', width: 320, height: 568, touch: true },
   { name: 'touch landscape', width: 844, height: 390, touch: true },
+  { name: 'touch landscape left handed', width: 844, height: 390, touch: true, hand: 'left' },
+  { name: 'short landscape', width: 568, height: 320, touch: true, hand: 'right' },
+  { name: 'short landscape left handed', width: 568, height: 320, touch: true, hand: 'left' },
 ]) {
   test.describe(`Game HUD layout: ${layout.name}`, () => {
     test.use({ viewport: { width: layout.width, height: layout.height }, hasTouch: layout.touch });
 
-    test('keeps the HUD and controls visible without overlapping', async ({ page }) => {
+    test('keeps the HUD and controls visible without overlapping', async ({ page, request }) => {
+      if (layout.hand) {
+        await page.addInitScript((hand) => {
+          localStorage.setItem(
+            'xeom:controls',
+            JSON.stringify({ handedness: hand, joystickSize: 160, joystickOffset: 40, textSize: 1.3 }),
+          );
+        }, layout.hand);
+      }
       await page.goto('/');
       await page.locator('#username').fill('LayoutDriver');
       await page.locator('button[type="submit"]').click();
@@ -150,6 +161,12 @@ for (const layout of [
         selectors.push('.leaderboard-toggle-btn', '.joystick-mobile', '.honk-btn-mobile');
       } else {
         selectors.push('.hud-leaderboard', '.keyboard-hints');
+      }
+      if (layout.touch && layout.width > layout.height) {
+        const port = process.env.E2E_SERVER_PORT || '3003';
+        expect((await request.post(`http://localhost:${port}/api/rush-hour`)).ok()).toBe(true);
+        await expect(page.locator('.rush-hour-banner')).toBeVisible();
+        selectors.push('.rush-hour-banner');
       }
       const boxes = [];
       for (const selector of selectors) {
