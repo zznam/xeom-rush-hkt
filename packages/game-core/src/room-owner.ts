@@ -113,13 +113,14 @@ export class RoomOwner {
       emptyExpiresAt: this.now() + ROOM_EMPTY_TTL_MS,
     };
     if (options.persisted) {
+      const { supply, ...savedState } = options.persisted.state;
       this.state = {
-        ...options.persisted.state,
+        ...savedState,
         ownerEpoch: this.state.ownerEpoch,
         emptyExpiresAt: options.persisted.state.emptyExpiresAt || this.now() + ROOM_EMPTY_TTL_MS,
       };
       this.teams.state = options.persisted.state.teamPlay ?? null;
-      this.supply = new SupplyOperation(options.persisted.state.supply);
+      this.supply = new SupplyOperation(supply);
       for (const p of this.state.players) {
         this.members.set(p.id, this.member(p.id, p.username, p.team));
         this.world.addPlayer(p.playerId, p.username);
@@ -521,7 +522,7 @@ export class RoomOwner {
       this.supply.updateRoster(this.supplyRiders(), this.now());
     return {
       ...this.state,
-      supply: this.supply.state,
+      ...(this.supply.state ? { supply: this.supply.state } : {}),
       teamPlay:
         this.teams.state?.kind === 'relay'
           ? {
