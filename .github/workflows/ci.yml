@@ -93,13 +93,46 @@ jobs:
       - name: Test Deno persistence
         run: deno test --no-check --allow-read --allow-write --allow-env --allow-sys --unstable-kv tests/deno-kv.test.ts
 
+  browser:
+    name: Browser flows
+    # DynamoDB services require Docker; the optional isolated local runner has no Docker daemon.
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:3.1.0
+        ports:
+          - 8000:8000
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
       - name: Install browser
         run: bun run --filter e2e install:browsers
 
-      - name: Test browser flows
-        run: bun run test:e2e:all --skip-build
+      - name: Build and test browser flows
+        run: bun run test:e2e:all
 
       - name: Combined runtime and browser load smoke
+        if: github.event_name != 'pull_request'
         env:
           TEST_DYNAMO_URL: http://127.0.0.1:8000
           SOAK_PUBLIC_HUMANS: 16
