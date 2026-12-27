@@ -13,7 +13,7 @@
     "@xeom-rush/shared": "workspace:*"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
+    "typescript": "7.1.2",
     "vitest": "^3.2.7"
   }
 }
